@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#f4f7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>KetoDuo</title>
 <meta name="claude:search" content="App web para seguir una dieta keto en pareja, con un perfil carnívoro y uno vegetariano. Se tildan comidas, agua y hábitos, se completan misiones que dan gemas y con ellas se mejora una granja pixel art de caballos que crecen. Estilo app móvil clara, con duelo semanal, compras, heladera y recetas.">
 <link rel="stylesheet" href="v2.css">
@@ -27,9 +27,9 @@ h1,h2,h3{margin:0;font-weight:750;letter-spacing:-.01em}
 .app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 14px calc(92px + var(--safe))}
 header.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding:max(12px,env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;gap:10px}
 .brand{font-weight:800;font-size:20px;flex:1}
-.brand small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.brand{margin:0;min-width:0}.brand small{display:block;font-size:12px;color:var(--mute);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
-.who button{border:0;background:none;padding:6px 12px;border-radius:999px;font-weight:650;color:var(--mute)}
+.who button{border:0;background:none;padding:6px 12px;min-height:40px;border-radius:999px;font-weight:650;color:var(--mute)}
 .who button.on.carn{background:var(--carn);color:#1a0d08}
 .who button.on.veg{background:var(--veg);color:#0f1a0b}
 .who button.on.both{background:var(--gold);color:#1d1404}
@@ -45,9 +45,9 @@ nav.tabs button.on{color:var(--ink);background:var(--bg2)}
 .grow{flex:1;min-width:0}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--mute)}
 .pill.carn{color:var(--carn);border-color:#5a2a1c}.pill.veg{color:var(--veg);border-color:#2f4a26}.pill.gold{color:var(--gold);border-color:#5b4416}
-.btn{border:1px solid var(--line);background:var(--bg2);padding:9px 14px;border-radius:12px;font-weight:650}
+.btn{border:1px solid var(--line);background:var(--bg2);padding:9px 14px;border-radius:12px;font-weight:650;min-height:44px}
 .btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1404}
-.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.btn.sm{padding:5px 12px;font-size:13px;border-radius:10px;min-height:38px;min-width:38px}
 .btn.ghost{background:none}
 input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;width:100%}
 .hero{border-radius:24px;padding:16px;margin-top:6px;background:radial-gradient(120% 140% at 0% 0%,#3a2617 0%,#241f1b 55%);border:1px solid var(--line)}
@@ -59,25 +59,25 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
 .bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
 .meal{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .meal:first-of-type{border-top:0}
-.chk{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;font-weight:900;margin-top:2px}
+.chk{position:relative;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;font-weight:900;margin-top:2px}
 .chk.on{background:var(--gold);border-color:var(--gold);color:#1d1404}
 .carnT .chk.on{background:var(--carn);border-color:var(--carn)}
 .vegT .chk.on{background:var(--veg);border-color:var(--veg)}
 .meal .lbl{font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--mute)}
 .meal.done .txt{opacity:.55;text-decoration:line-through}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--gold)}
+.chip{font-size:12px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--gold)}
 .habits{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .habit{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);text-align:left}
 .habit.on{border-color:var(--gold);background:#2e2414}
 .habit b{font-size:20px}
 .habit span{font-size:13px;font-weight:600;line-height:1.2}
 .water{display:flex;gap:5px;flex-wrap:wrap}
-.water button{width:30px;height:38px;border-radius:6px 6px 10px 10px;border:2px solid #2e4a5a;background:none}
+.water button{width:30px;height:44px;border-radius:6px 6px 10px 10px;border:2px solid #2e4a5a;background:none}
 .water button.on{background:var(--blue);border-color:var(--blue)}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
-.seg button{flex:none;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:7px 12px;font-weight:650;color:var(--mute)}
+.seg button{flex:none;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:7px 12px;min-height:44px;min-width:44px;font-weight:650;color:var(--mute)}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mini{background:var(--bg2);border-radius:12px;padding:10px;font-size:13px}
@@ -85,7 +85,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
 .list .it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .list .it:first-child{border-top:0}
 .list .it.done .grow{opacity:.45;text-decoration:line-through}
-.x{border:0;background:none;color:var(--mute);font-size:18px;padding:2px 6px}
+.x{border:0;background:none;color:var(--mute);font-size:18px;padding:2px 6px;min-width:40px;min-height:40px}
 .ach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .badge{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;font-size:12px}
 .badge b{display:block;font-size:28px;filter:grayscale(1);opacity:.35}
@@ -107,12 +107,17 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
 .fab{position:fixed;right:18px;bottom:calc(88px + var(--safe));z-index:9}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
 @media(min-width:600px){.app{padding-top:10px}}
+.chk::after,.btn.sm::after{content:"";position:absolute;inset:-7px}.btn.sm{position:relative}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:10px}
+::selection{background:var(--gold);color:#1d1404}
+.tips{margin:0;padding-left:20px}.tips li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand">KetoDuo<small id="sub">—</small></div>
+    <h1 class="brand">KetoDuo<small id="sub">—</small></h1>
     <div class="who" id="who"></div>
   </header>
   <main id="view"></main>
@@ -274,7 +279,7 @@ function renderShell(){
   $('#tabs').innerHTML = TABS.map(([id,i,t]) => `<button class="${S.tab===id?'on':''}" onclick="go('${id}')"><b>${i}</b>${t}</button>`).join('');
   $('#who').innerHTML = ['a','b'].map(k => `<button class="${S.me===k?'on '+P(k).diet:''}" onclick="setMe('${k}')">${esc(P(k).emoji)} ${esc(P(k).name)}</button>`).join('');
   const p = P(S.me); const d = dayOf(S.me);
-  $('#sub').textContent = `Etapa ${p.stage} · Día ${Math.min(Math.max(d,1),14)} · ${p.diet==='veg'?'Vegetariano':'Carnívoro'}`;
+  $('#sub').textContent = `Etapa ${p.stage} · Día ${Math.min(Math.max(d,1),14)}`;
 }
 function go(t){ S.tab = t; save(); render(); scrollTo(0,0); }
 function setMe(k){ S.me = k; save(); render(); }
@@ -302,22 +307,23 @@ VIEWS.hoy = function(){
       </div>
     </div>
     <div class="row" style="margin-top:12px;gap:6px">
-      <button class="btn sm ghost" onclick="shiftDay(-1)">◀</button>
+      <button class="btn sm ghost" aria-label="Día anterior" onclick="shiftDay(-1)">◀</button>
       <button class="btn sm ghost grow" onclick="viewDate=todayISO();render()">${viewDate===todayISO()?'📍 Hoy':'Volver a hoy'}</button>
-      <button class="btn sm ghost" onclick="shiftDay(1)">▶</button>
+      <button class="btn sm ghost" aria-label="Día siguiente" onclick="shiftDay(1)">▶</button>
     </div>
   </div>`;
   h += mascotCard(k, sc) + duelCard();
   if (before) h += `<div class="banner">Tu etapa ${p.stage} arranca el ${fmtDate(p.start)}. Te muestro el día 1 para que te prepares.</div>`;
   if (after) h += `<div class="banner">¡Terminaste los 14 días de la etapa ${p.stage}! ${p.stage<6?`<button class="btn sm pri" onclick="nextStage('${k}')">Pasar a etapa ${p.stage+1}</button>`:'Llegaste a la última etapa 👑'}</div>`;
   if (fallback) h += `<div class="banner">No hay PDF de etapa ${p.stage} ${p.diet==='carn'?'carnívora':'vegetariana'}: te muestro la versión ${fallback==='veg'?'vegetariana':'carnívora'}. Tocá ✏️ para adaptar cada comida.</div>`;
-  if (info) h += `<div class="card"><h3>💡 Importante hoy</h3><div class="small">${esc(info)}</div></div>`;
+  if (info){ const tips = /^\s*1\./.test(info) ? info.split(/\s*\d{1,2}\.\s*(?=[A-Za-zÁÉÍÓÚÑ¿¡])/).map(t => t.trim()).filter(Boolean) : [];
+    h += `<div class="card"><h3>💡 Importante hoy</h3>${tips.length > 1 ? `<ol class="tips small">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<div class="small">${esc(info)}</div>`}</div>`; }
   h += `<div class="card ${p.diet}T"><h3>🍽️ Comidas <span class="pill ${p.diet}" style="margin-left:auto">${sc.mealsDone}/${sc.mealN}</span></h3>`;
   Object.entries(meals).forEach(([ml, txt]) => {
     const on = !!l.meals[ml]; const rs = findRecipes(txt);
     h += `<div class="meal ${on?'done':''}">
-      <button class="chk ${on?'on':''}" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
-      <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
+      <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
+      <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
       <div class="txt">${esc(txt)}</div>
       ${rs.length?`<div class="chips">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>`:''}
       </div></div>`;
@@ -425,12 +431,12 @@ VIEWS.compras = function(){
   <div class="card"><div class="row"><input type="text" id="newItem" placeholder="Agregar algo a la lista…" onkeydown="if(event.key==='Enter')addCustom()"><button class="btn pri" onclick="addCustom()">+</button></div>
   <div class="small muted" style="margin-top:6px">${srcs.map(esc).join(' · ')}</div></div>`;
   if (custom.length){ h += `<div class="card"><h3>📝 Extras</h3><div class="list">${custom.map(c=>{ total++; const on=S.shop.checked['c:'+c.id]; if(on)done++;
-    return `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" onclick="toggleShop('c:${c.id}','${esc(c.t)}')">${on?'✓':''}</button><div class="grow">${esc(c.t)}</div><button class="x" onclick="delCustom('${c.id}')">×</button></div>`;}).join('')}</div></div>`; }
+    return `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(c.t)} en el carrito" onclick="toggleShop('c:${c.id}','${esc(c.t)}')">${on?'✓':''}</button><div class="grow">${esc(c.t)}</div><button class="x" onclick="delCustom('${c.id}')">×</button></div>`;}).join('')}</div></div>`; }
   Object.entries(merged).forEach(([sec, m]) => {
     h += `<div class="card"><h3>${({Verduleria:'🥬',Carniceria:'🥩',Supermercado:'🛒',Dietetica:'🌰'})[sec]||'📦'} ${esc(sec)}</h3><div class="list">`;
     m.forEach((v, key) => { total++; const id = 's:'+sec+':'+key; const on = S.shop.checked[id]; if (on) done++;
       const tag = shopFor==='both' && v.who.size===1 ? `<span class="pill ${P([...v.who][0]).diet}">${esc(P([...v.who][0]).emoji)}</span>` : '';
-      h += `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" onclick="toggleShop('${esc(id)}','${esc(v.t.replace(/'/g,''))}')">${on?'✓':''}</button><div class="grow">${esc(v.t)}</div>${tag}</div>`; });
+      h += `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(v.t)} en el carrito" onclick="toggleShop('${esc(id)}','${esc(v.t.replace(/'/g,''))}')">${on?'✓':''}</button><div class="grow">${esc(v.t)}</div>${tag}</div>`; });
     h += `</div></div>`; });
   h = `<div class="card"><div class="row"><div class="grow"><b>${done}/${total}</b> en el carrito<div class="bar" style="margin-top:6px"><i style="width:${total?done/total*100:0}%"></i></div></div><button class="btn sm" onclick="resetShop()">Nueva compra</button></div>
     <div class="small muted" style="margin-top:6px">Lo que tildás se suma a la Heladera automáticamente.</div></div>` + h;
@@ -589,6 +595,7 @@ function mergeIn(o){ // combina: registros del otro celu + los de acá
 /* ===== fx ===== */
 let tT; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tT); tT = setTimeout(()=>t.classList.remove('show'), 2200); }
 function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = $('#conf'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
   const cols = ['#f2b544','#e0603f','#7fb56a','#6fb3d9','#f4ece2'];
   const ps = Array.from({length:90},()=>({x:innerWidth/2, y:innerHeight*0.55, vx:(Math.random()-.5)*12, vy:-Math.random()*14-4, s:Math.random()*6+4, c:cols[Math.random()*5|0], r:Math.random()*6}));

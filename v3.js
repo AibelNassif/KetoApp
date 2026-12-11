@@ -1,7 +1,7 @@
 /* ===== KetoDuo · La granja (v4) =====
    Arranca con un gato y un terreno casi vacío. Animales, plantas y mejoras se compran con gemas.
-   Sprites: CraftPix (animales de granja, animales de caza, arbustos, rocas) · "[LPC] Horses" de bluecarrot16.
-   Arte propio de KetoDuo: gato, árboles frutales, pasto, camino, estanque, cerco y edificios. Ver CREDITS.md. */
+   Sprites: CraftPix (animales, arbustos, rocas) · "Tiny Forest Farm" de CozyFae · sample "Cozy Farm 16x16".
+   Arte propio de KetoDuo: gato, caballo y potrillo. Ver CREDITS.md. */
 (function(){
 if (!window.KETO_DATA) return;
 const W = 256, H = 240;
@@ -29,52 +29,10 @@ const GEM = (() => { const c = document.createElement('canvas'); c.width = 9; c.
     x.fillStyle = {o:'#1f6f78',3:'#bff7ff',2:'#5fd3e0',1:'#2fa7b8'}[ch]; x.fillRect(i,y+1,1,1); })); return c.toDataURL(); })();
 const gem = n => `<span class="gp"><img src="${GEM}" alt="gemas">${n ?? ''}</span>`;
 
-/* ---------- caballos (sprites LPC de v3) ---------- */
-const COATS = {castano:{n:'Castaño', f:'brown'}, blanco:{n:'Blanco', f:'white'}, bayo:{n:'Bayo', f:'golden'}, gris:{n:'Gris', f:'gray'}, moro:{n:'Moro', f:'black'}};
-const IMG = {};
+/* ---------- caballo y potrillo ---------- */
 // caballo y potrillo: arte propio de KetoDuo (tools/horsegen.py), hojas de 48x48 con caminar, quieto y comer
 const HCOATS = {castano:{n:'Castaño'}, alazan:{n:'Alazán'}, bayo:{n:'Bayo'}, tordillo:{n:'Tordillo'}, moro:{n:'Moro'}, blanco:{n:'Blanco'}};
 const HSH = {}; const hsheet = (kind, coat) => HSH[kind+coat] ??= img(`assets/own/${kind}_${HCOATS[coat] ? coat : 'castano'}.png`);
-const ROWS = {walk:{N:4,W:5,S:6,E:7}, eat:{N:9,W:10,S:11,E:12}, idle:8}, IDLE_COL = {N:0,W:1,S:2,E:3};
-const BAND = {W:{r:[52,70], c:[56,68]}, E:{r:[52,70], c:[59,71]}, N:{r:[55,80], c:[60,68]}, S:{r:[52,74], c:[60,68]}};
-const FOOT = {N:108, W:95, S:96, E:95};
-function cell(im, r, c){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.getContext('2d').drawImage(im, c*128, r*128, 128, 128, 0, 0, 128, 128); return cv; }
-// Transforma el sprite por edad sin perder nitidez: duplica o quita filas/columnas enteras.
-// adulto: tronco más alto (más robusto); joven: algo más ancho y más corto; potrillo: más chico y de cuerpo corto, sin afinar la panza.
-const SHAPE = [
-  {all:6, cols:{every:3, mode:'cut'}},                    // potrillo
-  {all:11, cols:{every:4, mode:'cut'}},                    // joven
-  {rows:{every:4, mode:'dup'}},                            // adulto
-];
-function shrink(src, dir, si){
-  const sh = SHAPE[si], b = BAND[dir], d = src.getContext('2d').getImageData(0,0,128,128).data;
-  const pick = (n, band, op) => { const out = [];
-    for (let i=0; i<n; i++){ const inB = op && i>=band[0] && i<=band[1] && (i-band[0]) % op.every === 0;
-      if (sh.all && i % sh.all === 3) continue;
-      if (inB && op.mode === 'cut') continue;
-      out.push(i); if (inB && op.mode === 'dup') out.push(i); }
-    return out; };
-  const kr = pick(128, b.r, sh.rows), kc = pick(128, b.c, sh.cols);
-  const out = document.createElement('canvas'); out.width = out.height = 128; const oc = out.getContext('2d'), od = oc.createImageData(128,128);
-  // anclar las patas: la fila FOOT del original tiene que quedar en FOOT
-  const footIdx = kr.lastIndexOf(kr.filter(y => y <= FOOT[dir]).pop()); const shift = FOOT[dir] - footIdx;
-  const ox = (128 - kc.length) >> 1;
-  kr.forEach((sy,iy) => { const ty = iy + shift; if (ty < 0 || ty > 127) return;
-    kc.forEach((sx,ix) => { const tx = ox + ix; if (tx < 0 || tx > 127) return; const si2 = (sy*128+sx)*4, di = (ty*128 + tx)*4;
-      od.data[di] = d[si2]; od.data[di+1] = d[si2+1]; od.data[di+2] = d[si2+2]; od.data[di+3] = d[si2+3]; }); });
-  oc.putImageData(od, 0, 0); return out;
-}
-const FR = {};
-function frames(coat, si){
-  const key = coat + si; if (FR[key]) return FR[key];
-  const im = IMG[coat]; if (!im || !im.complete || !im.naturalWidth) return null;
-  const cut = si, f = {walk:{}, eat:{}, idle:{}};
-  ['N','W','S','E'].forEach(d => {
-    f.walk[d] = [0,1,2,3].map(c => shrink(cell(im, ROWS.walk[d], c), d, cut));
-    f.eat[d]  = [0,1,2,3].map(c => shrink(cell(im, ROWS.eat[d], c), d, cut));
-    f.idle[d] = shrink(cell(im, ROWS.idle, IDLE_COL[d]), d, cut); });
-  return FR[key] = f;
-}
 
 
 /* ---------- gato (arte propio, 3 cuadros, se colorea por pelaje) ---------- */
@@ -187,7 +145,6 @@ function sprite(a, mode, dir, fi){ // devuelve [imagen, sx, sy, w, h, anclaX, an
   const st = stageOf(a).s;
   if (st.cat){ const f = mode === 'walk' ? catFrame(a.color, fi%2 ? 'side1' : 'side0') : catFrame(a.color, dir === 'N' || dir === 'S' ? 'front' : 'side0');
     return [f, 0, 0, f.width, f.height, f.width/2, f.height, (dir === 'W') && f.width === 20]; }
-  if (st.horse != null){ const f = frames(a.coat, st.horse); if (!f) return null; const im = mode === 'idle' ? f.idle[dir] : f[mode === 'eat' ? 'eat' : 'walk'][dir][fi%4]; return [im, 0, 0, 128, 128, 64, FOOT[dir]]; }
   if (st.own){ const im = hsheet(st.own, a.coat); if (!ok(im)) return null; const eat = mode === 'eat' && (dir === 'W' || dir === 'E'), row = eat ? (dir === 'W' ? 8 : 9) : (mode === 'walk' ? 0 : 4) + DIRROW[dir], n = mode === 'walk' ? 6 : 4;
     const f = eat ? (fi < 4 ? fi : 2 + fi % 2) : fi % n; return [im, f*48, row*48, 48, 48, 24, 44]; }
   if (st.sh){ const im = SH[st.sh]; if (!ok(im)) return null; const fs = st.fs, row = (mode === 'walk' ? 0 : 4) + DIRROW[dir], n = mode === 'walk' ? 6 : 4;
@@ -250,14 +207,15 @@ function draw(c){
   if (own('corral')) items.push([CORRAL.y1 + 14, cx => fenceFront(cx)]);
   if (own('casa')) items.push([86, cx => ok(TX.cabin) && cx.drawImage(TX.cabin, 10, 2)]);
   G.plants.forEach(p => { const q = plantPos(p); if (q) items.push([q.y, cx => drawPlant(cx, p, q.x, q.y, q.slot)]); });
-  if (!night) G.animals.forEach(a => { const ac = actor(a); items.push([ac.y, cx => drawAnimal(cx, a, ac.x, ac.y, ac.mode, ac.dir, ac.fi)]); });
+  const outside = !night || !own('casa');
+  if (outside) G.animals.forEach(a => { const ac = actor(a); items.push([ac.y, cx => drawAnimal(cx, a, ac.x, ac.y, night ? 'idle' : ac.mode, ac.dir, night ? 0 : ac.fi)]); });
   items.sort((p,q) => p[0] - q[0]).forEach(([,f]) => f(c));
   hearts.forEach(h => { const y = h.y - (1.2 - h.t)*10; c.fillStyle = '#ff5d7a'; [[0,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[1,3]].forEach(([x,yy]) => c.fillRect((h.x|0)+x-1,(y|0)+yy,1,1)); });
   const hr = new Date().getHours();
   if (forceNight == null && (hr === 19 || hr === 7)){ c.fillStyle = 'rgba(255,140,60,.15)'; c.fillRect(0,0,W,H); }
-  if (night){ c.fillStyle = 'rgba(14,20,58,.58)'; c.fillRect(0,0,W,H); const s = rng(9); for (let i=0;i<26;i++){ c.fillStyle = s()<.5 ? '#fff' : '#cfd8ff'; c.fillRect(s()*W|0, s()*H|0, 1, 1); }
+  if (night){ c.fillStyle = 'rgba(14,20,58,.5)'; c.fillRect(0,0,W,H); const s = rng(9); for (let i=0;i<26;i++){ c.fillStyle = s()<.5 ? '#fff' : '#cfd8ff'; c.fillRect(s()*W|0, s()*H|0, 1, 1); }
     if (own('casa')){ R(c,22,62,6,6,'rgba(255,214,107,.9)'); R(c,52,62,6,6,'rgba(255,214,107,.9)'); drawZ(c, 50, 14); }
-    else drawZ(c, 120, 130); }
+    else G.animals.slice(0, 6).forEach(a => { const ac = actor(a); drawZ(c, ac.x + 4, ac.y - (stageOf(a).s.own ? 40 : 26)); }); }
 }
 function start(){
   cancelAnimationFrame(raf); const cv = document.getElementById('farmCv'); if (!cv) return; const ctx = cv.getContext('2d'); let last = performance.now();
@@ -389,5 +347,13 @@ window.farmTeaser = function(){
 };
 const _hoy = VIEWS.hoy; VIEWS.hoy = function(){ _hoy(); paintPreviews(); };
 const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (no redistribuibles). Created with asset from "Tiny Forest Farm" by CozyFae — cozy-fae.itch.io. Pasto, cercas, tierra, manzano y zanahorias del sample "Cozy Farm 16x16". Caballos y gato hechos para KetoDuo. Ver CREDITS.md.</div>`; };
+/* ---------- accesibilidad: nombre para botones que solo muestran un símbolo ---------- */
+const ICON_NAMES = {'✏️':'Editar', '×':'Borrar', '🛒':'Agregar a compras', '◀':'Anterior', '▶':'Siguiente', '🗑️':'Borrar', '➕':'Agregar', '📋':'Copiar'};
+const label = b => { if (b.hasAttribute('aria-label')) return; const t = b.textContent.trim();
+  if (ICON_NAMES[t]) b.setAttribute('aria-label', ICON_NAMES[t]); else if (b.classList.contains('chest')) b.setAttribute('aria-label', 'Cofre de la misión'); };
+const nameIcons = n => { if (n.nodeType !== 1) return; if (n.matches('button')) label(n); n.querySelectorAll('button').forEach(label); };
+nameIcons(document.body);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(nameIcons)))
+  .observe(document.body, {childList:true, subtree:true});
 render();
 })();

@@ -7,7 +7,8 @@ if (!window.KETO_DATA) return;
 /* ---- estado nuevo ---- */
 S.theme ??= 'light'; S.gems ??= {a:0,b:0}; S.freeze ??= {a:0,b:0}; S.frozen ??= {a:{},b:{}};
 S.claimed ??= {}; S.onb ??= {}; S.pantry ??= {}; S.shopMode ??= 'menu'; S.gifts ??= {};
-document.documentElement.dataset.theme = S.theme;
+const paintTheme = () => { document.documentElement.dataset.theme = S.theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.theme === 'dark' ? '#14110f' : '#f4f7fb'); };
+paintTheme();
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const GEM = '💎';
 
@@ -70,7 +71,7 @@ VIEWS.misiones = function(){
     <div class="head"><h2>Misión de ${MONTHS[mi][0].toUpperCase()+MONTHS[mi].slice(1)}</h2><div class="left">⏱ Quedan ${left} días</div></div>
     <div class="deco" style="left:14px">${deco[0]}</div><div class="deco" style="right:14px">${deco[1]}</div>
     <div class="pals">${esc(P('a').emoji)}${esc(P('b').emoji)}</div></div>
-    <div class="goal"><b>Entre los dos, completen ${MONTH_GOAL} misiones</b><div class="mbar"><i style="width:${Math.min(done/MONTH_GOAL*100,100)}%"></i><span>${done} / ${MONTH_GOAL}</span></div>
+    <div class="goal"><b>Entre los dos, completen ${MONTH_GOAL} misiones</b><div class="mbar"><i style="width:${Math.min(done/MONTH_GOAL*100,100)}%;${done?'min-width:26px':''}"></i><span>${done} / ${MONTH_GOAL}</span></div>
     ${done>=MONTH_GOAL?`<button class="btn pri" style="margin-top:10px" onclick="claimMonth()">🏆 Reclamar premio del mes</button>`:''}</div></div>`;
   h += `<div class="card"><div class="row"><b class="grow">MISIONES DIARIAS · ${esc(P(k).name)}</b><span class="muted small">⏱ ${hrs} h</span></div>`;
   dailyFor(k,t).forEach(m => { const v = Math.min(m.v(k,t), m.goal), key = ckey(k,t,m.id), got = S.claimed[key];
@@ -84,7 +85,7 @@ VIEWS.misiones = function(){
 };
 function misRow(t, v, goal, got, fn, gems){
   const ready = v>=goal && !got;
-  return `<div class="mis"><div class="grow"><b>${esc(t)}</b><div class="mbar"><i style="width:${v/goal*100}%"></i><span>${v} / ${goal}</span></div></div>
+  return `<div class="mis"><div class="grow"><b>${esc(t)}</b><div class="mbar"><i style="width:${Math.min(v/goal*100,100)}%;${v?'min-width:20px':''}"></i><span>${v} / ${goal}</span></div></div>
     <button class="chest ${got?'done':ready?'ready':''}" ${ready?`onclick="${fn}"`:'disabled'} title="${gems} gemas">${got?'✅':'🎁'}</button></div>`;
 }
 window.claim = claim;
@@ -127,7 +128,7 @@ VIEWS.hoy = function(){
     const ml = el.querySelector('.lbl')?.textContent; const l = peekL(k, viewDate); if (!ml || !l?.meals[ml]) return;
     const f = l.feel?.[ml];
     el.querySelector('.grow').insertAdjacentHTML('beforeend', `<div class="feel"><span class="small muted">¿Cómo quedaste?</span>
-      ${[['😕',1,'Con hambre'],['🙂',2,'Bien'],['😮‍💨',3,'Muy lleno']].map(([e,n,t])=>`<button title="${t}" class="${f===n?'on':''}" onclick="setFeel('${ml}',${n})">${e}</button>`).join('')}</div>`);
+      ${[['😕',1,'Con hambre'],['🙂',2,'Bien'],['😮‍💨',3,'Muy lleno']].map(([e,n,t])=>`<button title="${t}" aria-label="${t}" aria-pressed="${f===n}" class="${f===n?'on':''}" onclick="setFeel('${ml}',${n})">${e}</button>`).join('')}</div>`);
   });
   const p = P(k);
   if (p.trigger) v.insertAdjacentHTML('beforeend', `<div class="card"><h3>🧠 Tu tip</h3><div class="small">${esc(TIPS[p.trigger]||'')}</div></div>`);
@@ -206,7 +207,7 @@ function menuShop(){
     h += `<div class="card"><h3>${esc(sec)}</h3><div class="list">`;
     list.sort((x,y)=>y.n-x.n).forEach(i => { const id = 'm:'+i.name, on = S.shop.checked[id], have = S.pantry[i.name] || inFridge(i.name);
       if (!have){ total++; if (on) done++; }
-      h += `<div class="it ${on||have?'done':''}"><button class="chk ${on?'on':''}" onclick="toggleShop('${esc(id)}','${esc(i.name)}')">${on?'✓':''}</button>
+      h += `<div class="it ${on||have?'done':''}"><button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.name)} en el carrito" onclick="toggleShop('${esc(id)}','${esc(i.name)}')">${on?'✓':''}</button>
         <div class="grow">${esc(i.name)} <span class="small muted">· ${i.n} ${i.n>1?'comidas':'comida'}${have?' · en casa':''}</span></div>
         ${shopFor==='both'&&i.who.size===1?`<span class="pill ${P([...i.who][0]).diet}">${esc(P([...i.who][0]).emoji)}</span>`:''}
         <button class="btn sm ghost" onclick="togglePantry('${esc(i.name)}')">${S.pantry[i.name]?'↩︎':'Lo tengo'}</button></div>`; });
@@ -245,7 +246,7 @@ morePerfil = function(){
   return `<div class="card"><h3>🎨 Apariencia</h3><div class="seg"><button class="${S.theme==='light'?'on':''}" onclick="setTheme('light')">☀️ Claro</button><button class="${S.theme==='dark'?'on':''}" onclick="setTheme('dark')">🌙 Oscuro</button></div></div>`
     + _perfil() + `<div class="card"><button class="btn" onclick="startOnb('${S.me}')">📝 Repetir cuestionario de ${esc(P(S.me).name)}</button></div>`;
 };
-window.setTheme = t => { S.theme = t; document.documentElement.dataset.theme = t; save(); render(); };
+window.setTheme = t => { S.theme = t; paintTheme(); save(); render(); };
 
 /* ---- ONBOARDING por secciones ---- */
 let ob = null;

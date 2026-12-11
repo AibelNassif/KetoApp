@@ -1,8 +1,13 @@
 /* ===== KetoDuo v2: tema claro estilo app de dieta + componentes nuevos ===== */
 html[data-theme=light]{
-  --bg:#f4f7fb;--bg2:#eef3f9;--card:#ffffff;--line:#e2e8f0;--ink:#24324a;--mute:#7c8aa3;
+  --bg:#f4f7fb;--bg2:#eef3f9;--card:#ffffff;--line:#e2e8f0;--ink:#24324a;--mute:#5b6880;
   --carn:#d9663f;--veg:#4fae5b;--gold:#e8a21a;--blue:#5aa9e6;--bad:#d64545;
 }
+/* texto de color sobre fondo claro: versiones oscuras de cada color (contraste ≥4.5) */
+html[data-theme=light] .pill.gold,html[data-theme=light] .chip,html[data-theme=light] .lvl,html[data-theme=light] .exp-soon{color:#8a5a00}
+html[data-theme=light] .pill.veg{color:#2e7d3a}html[data-theme=light] .pill.carn,html[data-theme=light] .fire.on{color:#b04a22}
+html[data-theme=light] .freeze{color:#2a72a8}
+html[data-theme=light] .fire.on{border-color:var(--carn)}
 html[data-theme=light] body{background:var(--bg)}
 html[data-theme=light] .hero{background:linear-gradient(160deg,#fff3e8,#ffffff 60%);border-color:#f3e3d6}
 html[data-theme=light] .hero.veg{background:linear-gradient(160deg,#eaf7e8,#ffffff 60%);border-color:#d7ecd3}
@@ -11,7 +16,7 @@ html[data-theme=light] .banner{background:#fff6e2;border-color:#f3dca4;color:#6b
 html[data-theme=light] .badge.got{background:#fff6e2}
 html[data-theme=light] nav.tabs{background:rgba(255,255,255,.96)}
 html[data-theme=light] .card{box-shadow:0 2px 10px rgba(36,50,74,.05)}
-html[data-theme=light] .chk.on,html[data-theme=light] .btn.pri{color:#fff}
+html[data-theme=light] .chk.on,html[data-theme=light] .btn.pri{color:#1d1404}
 html[data-theme=light] .seg button.on{background:var(--ink);color:#fff}
 html[data-theme=light] .toast{color:#fff;background:var(--ink)}
 .serif,.hero .big,h2,.ob h1,.mm h2{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700}
@@ -56,7 +61,7 @@ html[data-theme=light] .toast{color:#fff;background:var(--ink)}
 .mm .left{font-weight:700;color:#22314a}
 .mm .goal{background:var(--card);margin:-14px 12px 0;position:relative;border-radius:20px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
 .mbar{height:26px;border-radius:99px;background:var(--bg2);position:relative;overflow:hidden;margin-top:8px}
-.mbar i{position:absolute;left:0;top:0;bottom:0;background:#8ccbef;border-radius:99px;min-width:26px}
+.mbar i{position:absolute;left:0;top:0;bottom:0;background:#8ccbef;border-radius:99px}
 .mbar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--ink)}
 .mis{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .mis:first-of-type{border-top:0}
@@ -68,7 +73,7 @@ html[data-theme=light] .toast{color:#fff;background:var(--ink)}
 
 /* saciedad */
 .feel{display:flex;gap:6px;margin-top:8px;align-items:center}
-.feel button{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:4px 8px;font-size:18px}
+.feel button{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:4px 8px;font-size:18px;min-width:44px;min-height:40px}
 .feel button.on{border-color:var(--gold);background:#fff6e2}
 
 /* calendario */
@@ -91,3 +96,8 @@ html[data-theme=light] .toast{color:#fff;background:var(--ink)}
 .gp img{width:14px;height:14px;image-rendering:pixelated}
 span.gp{padding:0}
 h2 + .gp, .row > .gp:last-child{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px}
+
+/* misión del mes en tema oscuro */
+html[data-theme=dark] .mm .scene{background:linear-gradient(#1d2a47,#2b3a5c 70%,var(--card) 70%)}
+html[data-theme=dark] .mm h2,html[data-theme=dark] .mm .left{color:var(--ink)}
+html[data-theme=dark] .feel button.on{background:#2e2414}
