@@ -1,0 +1,83 @@
+/* ===== KetoDuo v2: tema claro estilo app de dieta + componentes nuevos ===== */
+html[data-theme=light]{
+  --bg:#f4f7fb;--bg2:#eef3f9;--card:#ffffff;--line:#e2e8f0;--ink:#24324a;--mute:#7c8aa3;
+  --carn:#d9663f;--veg:#4fae5b;--gold:#e8a21a;--blue:#5aa9e6;--bad:#d64545;
+}
+html[data-theme=light] body{background:var(--bg)}
+html[data-theme=light] .hero{background:linear-gradient(160deg,#fff3e8,#ffffff 60%);border-color:#f3e3d6}
+html[data-theme=light] .hero.veg{background:linear-gradient(160deg,#eaf7e8,#ffffff 60%);border-color:#d7ecd3}
+html[data-theme=light] .habit.on{background:#fff6e2}
+html[data-theme=light] .banner{background:#fff6e2;border-color:#f3dca4;color:#6b4e10}
+html[data-theme=light] .badge.got{background:#fff6e2}
+html[data-theme=light] nav.tabs{background:rgba(255,255,255,.96)}
+html[data-theme=light] .card{box-shadow:0 2px 10px rgba(36,50,74,.05)}
+html[data-theme=light] .chk.on,html[data-theme=light] .btn.pri{color:#fff}
+html[data-theme=light] .seg button.on{background:var(--ink);color:#fff}
+html[data-theme=light] .toast{color:#fff;background:var(--ink)}
+.serif,.hero .big,h2,.ob h1,.mm h2{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700}
+
+/* barra superior de stats (gemas · anillo · racha) */
+.statbar{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.gem,.fire{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:800}
+.fire.on{border-color:var(--carn);color:var(--carn)}
+.freeze{font-size:12px;color:var(--blue);font-weight:700}
+
+/* onboarding */
+.ob{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:max(16px,env(safe-area-inset-top)) 20px calc(24px + var(--safe))}
+.ob .in{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.ob .tag{display:inline-block;background:#bfe3f7;color:#24607f;font-weight:800;font-size:13px;padding:6px 12px;border-radius:8px}
+.ob .prog{display:flex;gap:6px;margin:12px 0 22px}
+.ob .prog i{flex:1;height:6px;border-radius:9px;background:var(--bg2);overflow:hidden;position:relative}
+.ob .prog i b{position:absolute;inset:0;background:#8ccbef;border-radius:9px}
+.ob h1{font-size:27px;line-height:1.2;margin:0 0 6px}
+.ob p.lead{color:var(--mute);margin:0 0 18px}
+.ob .opt{display:block;width:100%;text-align:left;border:2px solid transparent;background:var(--card);border-radius:22px;padding:18px 20px;margin:10px 0;font-size:17px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.ob .opt.on{border-color:var(--ink)}
+.ob .big-in{font-size:34px;font-weight:800;text-align:center;border:0;background:var(--card);border-radius:20px;padding:16px}
+.ob .foot{margin-top:auto;display:flex;gap:10px;padding-top:18px}
+.ob .back{width:56px;height:56px;border-radius:50%;border:0;background:var(--bg2);font-size:22px;flex:none}
+.ob .go{flex:1;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:800;font-size:18px;padding:16px}
+.ob .go:disabled{opacity:.35}
+.ob .hero-ill{font-size:72px;text-align:center;margin:20px 0 6px}
+.bmi{height:12px;border-radius:9px;background:linear-gradient(90deg,#8ccbef 0 20%,#7fc97a 20% 45%,#f5c04a 45% 70%,#ee7a5a 70%);position:relative;margin:26px 0 6px}
+.bmi i{position:absolute;top:-8px;width:4px;height:28px;background:var(--ink);border-radius:3px}
+.note{background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px}
+.note b{display:block;margin-bottom:2px}
+
+/* misiones */
+.mm{border-radius:26px;overflow:hidden;margin-top:6px;border:1px solid var(--line)}
+.mm .scene{height:170px;position:relative;background:linear-gradient(#9ec3f2,#dfe9f7 70%,#fff 70%)}
+.mm .scene .snow{position:absolute;inset:0;background-image:radial-gradient(#fff 1.4px,transparent 1.6px);background-size:22px 22px;opacity:.8;animation:snow 6s linear infinite}
+@keyframes snow{to{background-position:0 22px}}
+.mm .scene .pals{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:54px;letter-spacing:-6px}
+.mm .scene .deco{position:absolute;bottom:26px;font-size:34px}
+.mm .head{position:absolute;top:12px;left:16px;right:16px}
+.mm h2{margin:0;font-size:26px;color:#22314a}
+.mm .left{font-weight:700;color:#22314a}
+.mm .goal{background:var(--card);margin:-14px 12px 0;position:relative;border-radius:20px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.mbar{height:26px;border-radius:99px;background:var(--bg2);position:relative;overflow:hidden;margin-top:8px}
+.mbar i{position:absolute;left:0;top:0;bottom:0;background:#8ccbef;border-radius:99px;min-width:26px}
+.mbar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--ink)}
+.mis{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.mis:first-of-type{border-top:0}
+.chest{width:54px;height:46px;border-radius:12px;border:0;background:var(--bg2);font-size:26px;flex:none;filter:grayscale(1);opacity:.55}
+.chest.ready{filter:none;opacity:1;background:#fff0c9;animation:bob 1s ease-in-out infinite}
+.chest.done{filter:none;opacity:.9}
+.mis .mbar{height:20px}
+.mis .mbar i{background:#6cc777}
+
+/* saciedad */
+.feel{display:flex;gap:6px;margin-top:8px;align-items:center}
+.feel button{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:4px 8px;font-size:18px}
+.feel button.on{border-color:var(--gold);background:#fff6e2}
+
+/* calendario */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal b{color:var(--mute);font-weight:700;padding:4px 0}
+.cal i{font-style:normal;aspect-ratio:1;border-radius:12px;display:grid;place-items:center;position:relative;background:var(--bg2)}
+.cal i.today{outline:2px solid var(--ink)}
+.cal i u{position:absolute;bottom:3px;display:flex;gap:2px;text-decoration:none}
+.cal i u s{width:6px;height:6px;border-radius:50%;text-decoration:none}
+.lock{display:grid;place-items:center;text-align:center;padding:22px}
+.lock .tile{width:96px;height:96px;border-radius:24px;background:#3bae9c;display:grid;place-items:center;font-size:46px;transform:rotate(-4deg);box-shadow:8px 6px 0 #c9dc6b}
+.store .it{align-items:center}

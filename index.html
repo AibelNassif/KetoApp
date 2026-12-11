@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>KetoDuo</title>
+<link rel="stylesheet" href="v2.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -599,5 +600,6 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ if (viewDate!==todayISO() && S.tab==='hoy'){} render(); } });
 render();
 </script>
+<script src="v2.js"></script>
 </body>
 </html>
