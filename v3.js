@@ -115,106 +115,62 @@ const ANIMALS = {
   ciervo:   {n:'Ciervo', d:'El animal más majestuoso de la granja.', p:180, max:1, st:[{n:'Ciervo', hunt:'Deer'}]},
 };
 const BUSH = n => [3,2,1].map(i => img(`assets/bush/${n}${/^(Fern1|Bush_simple1)$/.test(n) ? '_' : ''}${i}.png`));
+// Sprites de Cozy Fae ("Tiny Forest Farm") y del sample "Cozy Farm 16x16": pasto, casita, árbol, manzano, zanahorias, cercas, tierra, flores
+const CZ = n => img(`assets/cozy/${n}.png`);
+const TX = {grass:CZ('grass'), path:CZ('path'), fence:CZ('fences'), cabin:CZ('cabin'), tree:CZ('tree'), apple:CZ('apple'), carrot:CZ('carrot'), flower:CZ('flower'), tuft:CZ('tuft')};
 const PLANTS = {
-  rosas:    {n:'Arbusto de flores rosas', p:15, bush: BUSH('Bush_pink_flowers')},
-  azules:   {n:'Arbusto de flores azules', p:15, bush: BUSH('Bush_blue_flowers')},
-  naranjas: {n:'Arbusto de flores naranjas', p:15, bush: BUSH('Bush_orange_flowers')},
-  rojas:    {n:'Arbusto de flores rojas', p:15, bush: BUSH('Bush_red_flowers')},
-  helecho:  {n:'Helecho', p:10, bush: BUSH('Fern1')},
-  arbusto:  {n:'Arbusto', p:8, bush: BUSH('Bush_simple1')},
-  manzano:  {n:'Manzano', p:45, tree:'#d6403a', d:'Cuando madura da manzanas: tocalas y ganás gemas.'},
-  limonero: {n:'Limonero', p:45, tree:'#f3d34a', d:'Cuando madura da limones: tocalos y ganás gemas.'},
-  ciruelo:  {n:'Ciruelo', p:45, tree:'#7a4ab4', d:'Cuando madura da ciruelas: tocalas y ganás gemas.'},
+  rosas:     {n:'Arbusto de flores rosas', p:15, bush: BUSH('Bush_pink_flowers')},
+  azules:    {n:'Arbusto de flores azules', p:15, bush: BUSH('Bush_blue_flowers')},
+  naranjas:  {n:'Arbusto de flores naranjas', p:15, bush: BUSH('Bush_orange_flowers')},
+  rojas:     {n:'Arbusto de flores rojas', p:15, bush: BUSH('Bush_red_flowers')},
+  helecho:   {n:'Helecho', p:10, bush: BUSH('Fern1')},
+  arbusto:   {n:'Arbusto', p:8, bush: BUSH('Bush_simple1')},
+  arbol:     {n:'Árbol del bosque', p:40, tree:'tree', d:'Grande y frondoso, da sombra.'},
+  manzano:   {n:'Manzano', p:60, tree:'apple', fruit:3, d:'Tocalo una vez por día: +3 gemas.'},
+  zanahoria: {n:'Zanahorias', p:6, carrot:1, d:'Van en la huerta. Maduras se cosechan: +2 gemas.'},
 };
-const BUSH_STAGE = [0,3,7], TREE_STAGE = [0,2,5,9,14];
-const PLANT_SLOTS = [[52,112],[84,118],[70,142],[98,152],[46,162],[112,176],[92,196],[100,234],[150,234],[180,236],[30,234],[60,234],[10,150],[148,188],[176,192],[110,124]];
+const BUSH_STAGE = [0,3,7], CARROT_STAGE = [0,1,3,5];
+// lugares para plantas: los 4 primeros (esquinas) admiten arbustos grandes
+const PLANT_SLOTS = [[236,236],[12,236],[110,30],[246,138],[196,238],[150,238],[110,238],[90,140],[126,112],[104,196],[204,146],[12,152],[136,64],[92,104],[164,150],[232,184]];
+const HUERTA = {x:24, y:168}, CARROT_SLOTS = [[34,186],[58,186],[34,208],[58,208]];
+const CORRAL = {x0:144, y0:20, x1:240, y1:100};
 const UPS = {
-  cucha:    {n:'Cucha del gato', p:0, base:1, d:'Donde duerme tu gato.'},
-  bebedero: {n:'Bebedero', p:25, d:'Se llena con el agua que toman ustedes.'},
-  comedero: {n:'Comedero con heno', p:25, d:'Se llena con las comidas que tildan.'},
-  camino:   {n:'Camino de piedra', p:40},
-  rocas:    {n:'Rocas', p:10},
-  pozo:     {n:'Pozo de agua', p:60},
-  cerco:    {n:'Corral con cerco', p:70, d:'Un corral para los animales grandes.'},
-  gallinero:{n:'Gallinero', p:90, d:'Permite comprar pollitos.'},
-  estanque: {n:'Estanque', p:120},
-  establo:  {n:'Establo', p:150, d:'Permite comprar caballos.'},
-  granero:  {n:'Granero', p:250, d:'Permite comprar terneros.'},
-  casa:     {n:'Casita de campo', p:300},
-  molino:   {n:'Molino', p:350, d:'Con aspas que giran.'},
+  casa:   {n:'Casita del bosque', p:200, d:'De noche los animales duermen adentro.'},
+  corral: {n:'Corral con tranquera', p:80, d:'Los animales grandes pastan adentro.'},
+  patio:  {n:'Patio de tierra', p:30, d:'Frente a la casita.'},
+  huerta: {n:'Huerta', p:50, d:'Para plantar zanahorias.'},
+  flores: {n:'Flores silvestres', p:10},
+  pastos: {n:'Matas de pasto', p:8},
+  rocas:  {n:'Rocas', p:10},
 };
-G.own.cucha = true;
-G.animals = G.animals.filter(a => ANIMALS[a.kind]); save();
-
-/* ---------- arte propio: terreno y construcciones ---------- */
-const WOOD = {o:'#3b2418', d:'#6e3d22', m:'#8f5530', l:'#b0703f'}, ROOF = {o:'#26314a', d:'#3b4a68', m:'#4d5f84', l:'#6a7fa8'};
-function planks(c,x,y,w,h){ R(c,x,y,w,h,WOOD.m); for (let i=x; i<x+w; i+=4){ R(c,i,y,1,h,WOOD.d); R(c,i+1,y,1,h,WOOD.l); } R(c,x,y,w,1,WOOD.l); R(c,x,y+h-1,w,1,WOOD.d); }
-function roof(c,x,y,w,h){ // techo a dos aguas visto desde arriba
-  R(c,x-1,y-1,w+2,h+2,ROOF.o); R(c,x,y,w,h,ROOF.m);
-  for (let j=y+2; j<y+h; j+=3) for (let i=x+((j/3|0)%2)*3; i<x+w; i+=6) R(c,i,j,4,1,ROOF.d);
-  R(c,x+(w>>1)-1,y,2,h,ROOF.l); R(c,x,y+h-1,w,1,ROOF.d); }
-function outline(c,x,y,w,h){ R(c,x-1,y-1,w+2,1,WOOD.o); R(c,x-1,y+h,w+2,1,WOOD.o); R(c,x-1,y,1,h,WOOD.o); R(c,x+w,y,1,h,WOOD.o); }
-function shadow(c,x,y,w){ c.fillStyle = 'rgba(20,40,10,.22)'; c.fillRect(x+2,y,w,3); }
-const DRAW = {
-  cucha:    {x:40, y:74, w:20, h:18, f(c,x,y){ shadow(c,x,y+18,20); planks(c,x+1,y+8,18,10); outline(c,x+1,y+8,18,10); roof(c,x,y,20,9); R(c,x+7,y+11,6,7,'#2a1a12'); R(c,x+7,y+11,6,1,WOOD.o); }},
-  bebedero: {x:150, y:206, w:22, h:10, f(c,x,y,lv){ shadow(c,x,y+10,22); R(c,x,y+2,22,7,WOOD.m); outline(c,x,y+2,22,7); R(c,x+2,y+3,18,4,'#2c2a3a'); R(c,x+2,y+3,Math.round(18*(lv??1)),4,'#4f8fd6'); R(c,x+3,y+3,4,1,'#9fd0ff'); R(c,x+1,y+9,2,2,WOOD.o); R(c,x+19,y+9,2,2,WOOD.o); }},
-  comedero: {x:180, y:204, w:22, h:12, f(c,x,y,lv){ shadow(c,x,y+12,22); R(c,x,y+4,22,7,WOOD.m); outline(c,x,y+4,22,7); R(c,x+2,y+5,18,4,'#3a2618');
-    const n = Math.round(18*(lv??1)); for (let i=0;i<n;i++) R(c,x+2+i,y+3+((i*7)%3),1,6-((i*7)%3),(i%3)?'#e7c14f':'#c99a33'); R(c,x+1,y+11,2,1,WOOD.o); R(c,x+19,y+11,2,1,WOOD.o); }},
-  pozo:     {x:104, y:84, w:20, h:24, f(c,x,y){ shadow(c,x,y+24,20); ellipse(c,x+10,y+18,9,5,'#5d6372'); ellipse(c,x+10,y+18,8,4,'#8a93a6'); ellipse(c,x+10,y+17,6,2,'#1f3550');
-    R(c,x+1,y+4,2,14,WOOD.o); R(c,x+17,y+4,2,14,WOOD.o); roof(c,x-1,y,22,6); R(c,x+9,y+6,1,7,'#cfc2a6'); R(c,x+8,y+13,3,3,WOOD.l); }},
-  gallinero:{x:8, y:98, w:30, h:30, f(c,x,y){ shadow(c,x,y+30,30); planks(c,x+2,y+12,26,15); outline(c,x+2,y+12,26,15); roof(c,x,y,30,13); R(c,x+11,y+18,7,9,'#2a1a12');
-    for (let i=0;i<5;i++) R(c,x+12+i,y+27+i,2,1,WOOD.l); R(c,x+21,y+15,5,4,'#f6d36b'); R(c,x+21,y+15,5,1,WOOD.o); }},
-  establo:  {x:188, y:6, w:62, h:52, f(c,x,y){ shadow(c,x,y+52,62); planks(c,x+2,y+22,58,29); outline(c,x+2,y+22,58,29); roof(c,x,y,62,23);
-    [[7,1],[25,0],[43,1]].forEach(([dx]) => { R(c,x+dx,y+31,13,20,'#2a1a12'); R(c,x+dx,y+31,13,9,WOOD.l); for (let i=0;i<13;i++){ R(c,x+dx+i,y+31+(i*9/13|0),1,1,WOOD.o); R(c,x+dx+12-i,y+31+(i*9/13|0),1,1,WOOD.o); } R(c,x+dx,y+40,13,1,WOOD.o); }); }},
-  granero:  {x:92, y:4, w:74, h:62, f(c,x,y){ shadow(c,x,y+62,74); R(c,x+3,y+26,68,35,'#b23a33'); for (let i=x+3;i<x+71;i+=4) R(c,i,y+26,1,35,'#8f2c27'); outline(c,x+3,y+26,68,35); roof(c,x,y,74,27);
-    R(c,x+23,y+36,28,25,'#efe6d4'); R(c,x+25,y+38,24,23,'#8f2c27'); for (let k=0;k<23;k++){ R(c,x+25+(k*24/23|0),y+38+k,1,1,'#efe6d4'); R(c,x+48-(k*24/23|0),y+38+k,1,1,'#efe6d4'); } R(c,x+37,y+38,1,23,'#efe6d4');
-    R(c,x+31,y+7,12,10,'#efe6d4'); R(c,x+33,y+9,8,8,'#2a1a12'); }},
-  casa:     {x:8, y:4, w:70, h:62, f(c,x,y){ shadow(c,x,y+62,70); R(c,x+3,y+28,64,33,'#c9b89a'); for (let j=y+31;j<y+61;j+=5) R(c,x+3,j,64,1,'#ad9c7f'); outline(c,x+3,y+28,64,33); roof(c,x,y,70,29);
-    R(c,x+29,y+43,12,18,WOOD.d); R(c,x+29,y+43,12,1,WOOD.o); R(c,x+38,y+52,2,2,'#f0c64a'); [[9],[49]].forEach(([dx]) => { R(c,x+dx,y+36,12,10,'#6d8fb8'); R(c,x+dx,y+36,12,1,WOOD.o); R(c,x+dx+5,y+36,2,10,'#efe6d4'); R(c,x+dx,y+40,12,2,'#efe6d4'); R(c,x+dx-1,y+46,14,2,WOOD.m); });
-    for (let i=0;i<64;i+=3) R(c,x+3+i,y+61,2,2,'#4f9a3a'); R(c,x+52,y+2,7,10,'#8a5a40'); R(c,x+52,y+2,7,2,'#5d3b2a'); }},
-  molino:   {x:208, y:172, w:44, h:66, f(c,x,y,_,t){ shadow(c,x,y+66,44); R(c,x+12,y+24,20,40,'#8a93a6'); for (let j=y+26;j<y+64;j+=4) for (let i=x+12+((j>>2)%2)*3;i<x+32;i+=6) R(c,i,j,4,1,'#6f7889');
-    outline(c,x+12,y+24,20,40); roof(c,x+10,y+14,24,12); R(c,x+18,y+50,8,14,WOOD.d); const cx=x+22, cy=y+22, a=(t||0)*.9;
-    for (let k=0;k<4;k++){ const an=a+k*Math.PI/2; for (let r=3;r<22;r++){ const px=cx+Math.cos(an)*r, py=cy+Math.sin(an)*r; R(c,px-1,py-1,3,3,r%4?'#e8d6a8':'#b89a62'); } } R(c,cx-2,cy-2,4,4,WOOD.o); }},
-};
-function drawGround(c){
-  R(c,0,0,W,H,'#6aac4e'); const r = rng(5);
-  for (let i=0;i<900;i++){ const x=r()*W|0, y=r()*H|0; R(c,x,y,1,1, r()<.5 ? '#5f9e45' : '#78ba59'); }
-  for (let i=0;i<60;i++){ const x=r()*W|0, y=r()*H|0; R(c,x,y,1,3,'#4f8a39'); R(c,x+2,y+1,1,2,'#4f8a39'); R(c,x-2,y+1,1,2,'#4f8a39'); R(c,x+1,y,1,1,'#8fcf6c'); }
-  [[200,140,16,9],[60,176,12,7],[150,104,10,6]].forEach(([x,y,rx,ry]) => { ellipse(c,x,y,rx+1,ry+1,'#7a5332'); ellipse(c,x,y,rx,ry,'#a7713f'); for (let i=0;i<12;i++) R(c,x-rx+4+r()*(rx*2-8),y-ry+2+r()*(ry*2-4),2,1,'#8b5a33'); });
-}
-function drawPath(c){
-  for (let y=0;y<H;y+=1){ R(c,120,y,18,1,'#a7713f'); } for (let x=0;x<W;x++) R(c,x,66,W,14,'#a7713f');
-  const r = rng(11); const stone = (x,y) => { const w=4+r()*4|0, h=3+r()*3|0; R(c,x-1,y-1,w+2,h+2,'#4d5a74'); R(c,x,y,w,h,'#8494b4'); R(c,x,y,w-1,1,'#a9b6d2'); };
-  for (let y=0;y<H;y+=6) for (let x=121;x<136;x+=7) stone(x+(r()*2|0), y+(r()*2|0));
-  for (let x=0;x<W;x+=7) for (let y=68;y<78;y+=6) stone(x+(r()*2|0), y+(r()*2|0));
-}
-function drawPond(c){ const x=14, y=172, w=70, h=44;
-  R(c,x-3,y-3,w+6,h+6,'#6b4a2e'); for (let i=x-3;i<x+w+3;i+=5){ R(c,i,y-3,4,3,'#8c6a46'); R(c,i,y+h,4,3,'#8c6a46'); } for (let j=y;j<y+h;j+=5){ R(c,x-3,j,3,4,'#8c6a46'); R(c,x+w,j,3,4,'#8c6a46'); }
-  R(c,x,y,w,h,'#2f5fb0'); R(c,x,y,w,3,'#244d92'); const r = rng(3); for (let i=0;i<22;i++) R(c,x+3+r()*(w-10),y+5+r()*(h-8),4+r()*5|0,1,'#7fb2f0'); }
-function drawFence(c){ const x0=138, y0=88, x1=250, y1=170;
-  const post = (x,y) => { R(c,x,y,3,8,WOOD.o); R(c,x+1,y+1,1,6,WOOD.l); };
-  for (let x=x0;x<=x1;x+=8){ post(x,y0-6); post(x,y1-6); } R(c,x0,y0-4,x1-x0+3,2,WOOD.m); R(c,x0,y0-1,x1-x0+3,1,WOOD.d); R(c,x0,y1-4,x1-x0+3,2,WOOD.m); R(c,x0,y1-1,x1-x0+3,1,WOOD.d);
-  for (let y=y0;y<=y1;y+=7){ post(x0,y-6); post(x1,y-6); } R(c,x0+1,y0-4,1,y1-y0,WOOD.m); R(c,x1+1,y0-4,1,y1-y0,WOOD.m);
-  R(c,x0-1,118,5,24,'#6aac4e'); R(c,x0,120,3,2,WOOD.l); R(c,x0,136,3,2,WOOD.l); }
+Object.values(ANIMALS).forEach(a => delete a.need);
 const ROCKS = [img('assets/rock/Rock2_grass_shadow_dark1.png'), img('assets/rock/Rock5_grass_shadow2.png'), img('assets/rock/Rock6_grass_shadow1.png')];
-function drawTree(c, x, y, stage, fruit, showFruit){ // árbol propio en 5 etapas; x,y = base del tronco
-  const sz = [5,8,12,16,17][stage], th = [3,5,8,11,11][stage];
-  ellipse(c,x,y,sz*.8|0,2,'rgba(20,40,10,.25)');
-  R(c,x-1,y-th,3,th,'#6b3f22'); R(c,x-1,y-th,1,th,'#8a5530'); if (stage>1){ R(c,x-3,y-1,2,1,'#6b3f22'); R(c,x+2,y-1,2,1,'#6b3f22'); }
-  const cy = y-th-sz*.7, blobs = stage<1 ? [[0,0,1]] : [[0,0,1],[-.55,.25,.7],[.55,.25,.7],[0,-.45,.75],[-.35,-.3,.6],[.4,-.25,.6]];
-  blobs.forEach(([dx,dy,s]) => ellipse(c, x+dx*sz|0, cy+dy*sz|0, s*sz*.62+1|0, s*sz*.55+1|0, '#24532a'));
-  blobs.forEach(([dx,dy,s]) => ellipse(c, x+dx*sz|0, cy+dy*sz|0, s*sz*.62|0, s*sz*.55|0, '#3f8a3c'));
-  blobs.forEach(([dx,dy,s]) => ellipse(c, x+dx*sz-1|0, cy+dy*sz-1|0, s*sz*.38|0, s*sz*.32|0, '#5aa84a'));
-  const r = rng(x*7+y); for (let i=0;i<sz*2;i++) R(c, x-sz*.7+r()*sz*1.4, cy-sz*.6+r()*sz*1.1, 1,1, r()<.5 ? '#78c25c' : '#2f6e31');
-  if (stage === 4 && showFruit){ const f = rng(x+y*3); for (let i=0;i<9;i++){ const fx=x-sz*.6+f()*sz*1.2, fy=cy-sz*.45+f()*sz*.9; R(c,fx,fy,3,3,'#2a1a12'); R(c,fx,fy,2,2,fruit); R(c,fx,fy,1,1,'#fff7'); } }
-}
+function tilePatch(c, x, y, cw, ch){ if (!ok(TX.path)) return;
+  for (let j=0;j<ch;j++) for (let i=0;i<cw;i++){ const tx = i===0 ? 0 : i===cw-1 ? 2 : 1, ty = j===0 ? 0 : j===ch-1 ? 2 : 1; c.drawImage(TX.path, tx*16, ty*16, 16, 16, x+i*16, y+j*16, 16, 16); } }
+const FT = {tl:[0,1], tr:[0,2], bl:[3,0], br:[3,1], h:[2,2], v:[1,0]};
+function fenceTile(c, k, x, y){ ok(TX.fence) && c.drawImage(TX.fence, FT[k][0]*16, FT[k][1]*16, 16, 16, x, y, 16, 16); }
+function fenceBack(c){ const {x0,y0,x1,y1} = CORRAL;
+  fenceTile(c,'tl',x0,y0); fenceTile(c,'tr',x1,y0); for (let x=x0+16;x<x1;x+=16) fenceTile(c,'h',x,y0);
+  for (let y=y0+16;y<y1;y+=16){ fenceTile(c,'v',x0,y); fenceTile(c,'v',x1,y); } }
+function fenceFront(c){ const {x0,y1,x1} = CORRAL, gx = x0 + 48;
+  fenceTile(c,'bl',x0,y1); fenceTile(c,'br',x1,y1);
+  for (let x=x0+16;x<x1;x+=16) fenceTile(c,'h',x,y1);
+  ok(TX.fence) && c.drawImage(TX.fence, 64, 32, 32, 16, gx, y1, 32, 16); }
+const FLOWER_SPOTS = [[60,150],[180,124],[30,140],[216,214],[132,180],[84,226],[168,64],[118,90],[60,40],[206,124]], TUFT_SPOTS = [[96,160],[178,200],[20,120],[140,140],[230,116],[52,240],[124,30],[190,40]];
 
 /* ---------- capa fija ---------- */
 let bg = null, bgDirty = true;
 function buildBg(){
   bg = bg || document.createElement('canvas'); bg.width = W; bg.height = H; const c = bg.getContext('2d'); c.imageSmoothingEnabled = false;
-  drawGround(c); if (own('camino')) drawPath(c); if (own('estanque')) drawPond(c);
-  if (own('rocas')) [[8,62,0],[176,176,1],[64,90,2]].forEach(([x,y,i]) => ok(ROCKS[i]) && c.drawImage(ROCKS[i], x-16, y-16, 32, 32));
+  const r = rng(5);
+  if (ok(TX.grass)) for (let y=0;y<H;y+=16) for (let x=0;x<W;x+=16) c.drawImage(TX.grass, (r()*6|0)*16, 0, 16, 16, x, y, 16, 16);
+  else R(c,0,0,W,H,'#4f8e4c');
+  if (own('patio')) tilePatch(c, 8, 82, 4, 3);
+  if (own('huerta')) tilePatch(c, HUERTA.x, HUERTA.y, 3, 3);
+  if (own('flores') && ok(TX.flower)) FLOWER_SPOTS.forEach(([x,y]) => c.drawImage(TX.flower, x-4, y-4));
+  if (own('pastos') && ok(TX.tuft)) TUFT_SPOTS.forEach(([x,y]) => c.drawImage(TX.tuft, x-7, y-10));
+  if (own('rocas')) [[104,150,0],[176,176,1],[64,140,2]].forEach(([x,y,i]) => ok(ROCKS[i]) && c.drawImage(ROCKS[i], x-16, y-16, 32, 32));
+  if (own('corral')) fenceBack(c);
   bgDirty = false;
 }
 
@@ -250,17 +206,15 @@ function drawAnimal(c, a, x, y, mode, dir, fi){
 
 /* ---------- comportamiento ---------- */
 const actors = {}; let hearts = [], tm = 0;
-function home(a){ return a.kind === 'gato' ? [50,96] : a.kind === 'gallina' ? [24,132] : a.kind === 'caballo' ? [218,64] : a.kind === 'ternero' ? [130,70] : [128,150]; }
-function actor(a){ return actors[a.id] ??= {x: 60 + Math.random()*140, y: 110 + Math.random()*100, tx:0, ty:0, mode:'idle', t: 1 + Math.random()*3, dir:'S', fi:0, ft:0}; }
+function actor(a){ let x, y, n = 0; do { x = 20 + Math.random()*216; y = 40 + Math.random()*188; } while (blocked(x, y) && ++n < 30);
+  return actors[a.id] ??= {x, y, tx:0, ty:0, mode:'idle', t: 1 + Math.random()*3, dir:'S', fi:0, ft:0}; }
 function pick(a, ac){
-  const r = Math.random(), lv = levels(), big = /caballo|ternero|oveja|chancho/.test(a.kind);
-  if (r < .15 && own('bebedero') && lv.w > 0){ ac.tx = 160 + Math.random()*6; ac.ty = 224; ac.goal = 'eat'; }
-  else if (r < .3 && own('comedero') && lv.f > 0){ ac.tx = 190 + Math.random()*6; ac.ty = 224; ac.goal = 'eat'; }
-  else if (big && own('cerco') && r < .75){ ac.tx = 150 + Math.random()*90; ac.ty = 100 + Math.random()*64; ac.goal = null; }
-  else { let n = 0; do { ac.tx = 16 + Math.random()*224; ac.ty = 96 + Math.random()*136; } while (blocked(ac.tx, ac.ty) && ++n < 20); ac.goal = null; }
+  const big = /caballo|ternero|oveja|ciervo/.test(a.kind); let n = 0;
+  if (big && own('corral') && Math.random() < .7){ ac.tx = CORRAL.x0 + 20 + Math.random()*(CORRAL.x1-CORRAL.x0-28); ac.ty = CORRAL.y0 + 30 + Math.random()*(CORRAL.y1-CORRAL.y0-26); ac.goal = null; return; }
+  do { ac.tx = 20 + Math.random()*216; ac.ty = 40 + Math.random()*192; } while (blocked(ac.tx, ac.ty) && ++n < 30); ac.goal = null;
 }
-function blocked(x, y){ // no pisar el estanque ni meterse dentro de las construcciones
-  const B = [[0,0,W,82]]; if (own('estanque')) B.push([8,166,84,224]); if (own('gallinero')) B.push([6,96,40,130]); if (own('pozo')) B.push([102,84,126,110]); if (own('molino')) B.push([206,172,254,240]);
+function blocked(x, y){ // no meterse en la casita, la huerta ni (si no es grande) dentro del corral
+  const B = []; if (own('casa')) B.push([4,0,76,88]); if (own('huerta')) B.push([20,164,76,220]); if (own('corral')) B.push([CORRAL.x0-4, CORRAL.y0, CORRAL.x1+20, CORRAL.y1+18]);
   return B.some(([x0,y0,x1,y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1); }
 function step(dt){
   tm += dt;
@@ -277,34 +231,46 @@ function step(dt){
 }
 function drawZ(c, x, y){ [0,1,2].forEach(i => { const ph = (tm*.5 + i/3) % 1, s = 3+i; const zx = x + i*4 + Math.sin(ph*6)*1.5|0, zy = y - ph*14|0;
   c.fillStyle = `rgba(255,255,255,${1-ph})`; c.fillRect(zx,zy,s,1); c.fillRect(zx,zy+s-1,s,1); for (let k=1;k<s-1;k++) c.fillRect(zx+s-1-k,zy+k,1,1); }); }
+function plantPos(p){ // posición y sprite de cada planta
+  const def = PLANTS[p.kind];
+  if (def.carrot){ const i = G.plants.filter(q => PLANTS[q.kind].carrot).indexOf(p); return CARROT_SLOTS[i] && {x: CARROT_SLOTS[i][0], y: CARROT_SLOTS[i][1]}; }
+  const i = G.plants.filter(q => !PLANTS[q.kind].carrot).indexOf(p); return PLANT_SLOTS[i] && {x: PLANT_SLOTS[i][0], y: PLANT_SLOTS[i][1], slot: i};
+}
+const carrotStage = p => { const d = care(p.born); let s = 0; CARROT_STAGE.forEach((m,j) => { if (d >= m) s = j; }); return s; };
+function drawPlant(c, p, x, y, slot){
+  const def = PLANTS[p.kind];
+  if (def.bush){ const cd = care(p.born), s = Math.min(cd >= BUSH_STAGE[2] ? 2 : cd >= BUSH_STAGE[1] ? 1 : 0, slot < 4 ? 2 : 1), im = def.bush[s];
+    ok(im) && c.drawImage(im, Math.round(x - im.naturalWidth/2), Math.round(y - im.naturalHeight*.8)); }
+  else if (def.tree){ const im = TX[def.tree]; ok(im) && c.drawImage(im, Math.round(x - im.naturalWidth/2), Math.round(y - im.naturalHeight)); }
+  else if (def.carrot && ok(TX.carrot)) c.drawImage(TX.carrot, carrotStage(p)*16, 0, 16, 32, x-8, y-30, 16, 32);
+}
 function draw(c){
   c.imageSmoothingEnabled = false; if (bgDirty) buildBg(); c.drawImage(bg, 0, 0);
-  const lv = levels(), night = isNight(), items = [];
-  if (own('cerco')) items.push([88, cx => drawFence(cx)]);
-  Object.entries(DRAW).forEach(([id,d]) => { if (own(id)) items.push([d.y + d.h, cx => d.f(cx, d.x, d.y, id === 'bebedero' ? lv.w : id === 'comedero' ? lv.f : null, tm)]); });
-  G.plants.forEach((p,i) => { const [x,y] = PLANT_SLOTS[i] || [0,0], def = PLANTS[p.kind], cd = care(p.born);
-    if (def.bush){ const s = cd >= BUSH_STAGE[2] ? 2 : cd >= BUSH_STAGE[1] ? 1 : 0, im = def.bush[s]; items.push([y, cx => ok(im) && cx.drawImage(im, Math.round(x - im.naturalWidth/2), Math.round(y - im.naturalHeight*.8))]); }
-    else { let s = 0; TREE_STAGE.forEach((m,j) => { if (cd >= m) s = j; }); items.push([y, cx => drawTree(cx, x, y, s, def.tree, G.harvest[p.id] !== todayISO())]); } });
+  const night = isNight(), items = [];
+  if (own('corral')) items.push([CORRAL.y1 + 14, cx => fenceFront(cx)]);
+  if (own('casa')) items.push([86, cx => ok(TX.cabin) && cx.drawImage(TX.cabin, 10, 2)]);
+  G.plants.forEach(p => { const q = plantPos(p); if (q) items.push([q.y, cx => drawPlant(cx, p, q.x, q.y, q.slot)]); });
   if (!night) G.animals.forEach(a => { const ac = actor(a); items.push([ac.y, cx => drawAnimal(cx, a, ac.x, ac.y, ac.mode, ac.dir, ac.fi)]); });
   items.sort((p,q) => p[0] - q[0]).forEach(([,f]) => f(c));
   hearts.forEach(h => { const y = h.y - (1.2 - h.t)*10; c.fillStyle = '#ff5d7a'; [[0,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[1,3]].forEach(([x,yy]) => c.fillRect((h.x|0)+x-1,(y|0)+yy,1,1)); });
   const hr = new Date().getHours();
   if (forceNight == null && (hr === 19 || hr === 7)){ c.fillStyle = 'rgba(255,140,60,.15)'; c.fillRect(0,0,W,H); }
   if (night){ c.fillStyle = 'rgba(14,20,58,.58)'; c.fillRect(0,0,W,H); const s = rng(9); for (let i=0;i<26;i++){ c.fillStyle = s()<.5 ? '#fff' : '#cfd8ff'; c.fillRect(s()*W|0, s()*H|0, 1, 1); }
-    const homes = [['cucha',50,72]]; if (G.animals.some(a => a.kind === 'gallina') && own('gallinero')) homes.push(['gallinero',22,96]);
-    if (G.animals.some(a => a.kind === 'caballo') && own('establo')) homes.push(['establo',218,6]); if (G.animals.some(a => a.kind === 'ternero') && own('granero')) homes.push(['granero',128,4]);
-    homes.forEach(([,x,y]) => drawZ(c, x, y)); if (own('casa')){ R(c,17,40,12,10,'rgba(255,214,107,.85)'); R(c,57,40,12,10,'rgba(255,214,107,.85)'); } }
+    if (own('casa')){ R(c,22,62,6,6,'rgba(255,214,107,.9)'); R(c,52,62,6,6,'rgba(255,214,107,.9)'); drawZ(c, 50, 14); }
+    else drawZ(c, 120, 130); }
 }
 function start(){
   cancelAnimationFrame(raf); const cv = document.getElementById('farmCv'); if (!cv) return; const ctx = cv.getContext('2d'); let last = performance.now();
   const loop = now => { if (!document.body.contains(cv)) return; const dt = Math.min((now-last)/1000, .1); last = now; if (!isNight()) step(dt); else tm += dt; draw(ctx); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
   cv.onclick = e => { const b = cv.getBoundingClientRect(), x = (e.clientX-b.left)/b.width*W, y = (e.clientY-b.top)/b.height*H;
-    // cosecha de frutas
-    const ti = G.plants.findIndex((p,i) => PLANTS[p.kind].tree && Math.abs(PLANT_SLOTS[i][0]-x) < 14 && y < PLANT_SLOTS[i][1] && y > PLANT_SLOTS[i][1]-40);
-    if (ti >= 0){ const p = G.plants[ti], cd = care(p.born);
-      if (cd >= TREE_STAGE[4] && G.harvest[p.id] !== todayISO()){ G.harvest[p.id] = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + 3; save(); hearts.push({x:PLANT_SLOTS[ti][0], y:PLANT_SLOTS[ti][1]-30, t:1.2}); toast(`🧺 Cosechaste ${PLANTS[p.kind].n.toLowerCase()}: +3 gemas`); render(); return; }
-      if (cd < TREE_STAGE[4]) return toast(`🌱 ${PLANTS[p.kind].n}: da fruta a los ${TREE_STAGE[4]} días de cuidado (${cd}/${TREE_STAGE[4]})`); }
+    // cosechas: manzano (una vez por día) y zanahorias maduras (se vuelven a plantar)
+    for (const p of G.plants){ const def = PLANTS[p.kind], q = plantPos(p); if (!q || !(def.fruit || def.carrot)) continue;
+      const hit = def.carrot ? Math.abs(q.x-x) < 9 && y < q.y+2 && y > q.y-24 : Math.abs(q.x-x) < 15 && y < q.y && y > q.y-46; if (!hit) continue;
+      if (def.carrot){ if (carrotStage(p) < 3) return toast(`🥕 Todavía no: ${care(p.born)}/${CARROT_STAGE[3]} días de cuidado`);
+        p.born = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + 2; save(); hearts.push({x:q.x, y:q.y-28, t:1.2}); toast('🥕 Cosechaste zanahorias: +2 gemas'); render(); return; }
+      if (G.harvest[p.id] === todayISO()) return toast('🍎 Ya cosechaste este manzano hoy');
+      G.harvest[p.id] = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + def.fruit; save(); hearts.push({x:q.x, y:q.y-40, t:1.2}); toast(`🍎 Cosechaste manzanas: +${def.fruit} gemas`); render(); return; }
     if (isNight()) return toast('🌙 Shhh… están durmiendo');
     const hit = G.animals.map(a => [a, actor(a)]).find(([a,ac]) => Math.abs(ac.x-x) < 12 && y < ac.y+3 && y > ac.y-(stageOf(a).s.own ? 34 : 22));
     if (hit){ const [a,ac] = hit, st = stageOf(a); hearts.push({x:ac.x, y:ac.y-24, t:1.2}); toast(`❤️ ${a.name || 'Sin nombre'} · ${st.s.n}${st.next ? ` · ${st.c}/${st.next.min} días para ${st.next.n.toLowerCase()}` : ''}`); } };
@@ -318,19 +284,27 @@ function paintPreviews(){
       if (!a) return; const sp = sprite(a, 'idle', a.kind === 'gato' ? 'S' : 'E', 0); if (!sp) return; const [im,sx,sy,sw,sh,ax,ay] = sp;
       const big = sw >= 128, hz = sw === 48, cropW = big ? 96 : hz ? 40 : sw, cropH = big ? 80 : hz ? 36 : sh, sc = Math.max(1, Math.floor(Math.min(w/cropW, h/cropH))), dw = cropW*sc, dh = cropH*sc;
       c.drawImage(im, big ? sx + ax - cropW/2 : hz ? sx + 4 : sx, big ? sy + ay - cropH + 2 : hz ? sy + 10 : sy, cropW, cropH, (w-dw)/2, h-dh, dw, dh); }
-    else if (t === 'plant'){ const def = PLANTS[id]; if (def.bush){ const im = def.bush[2]; ok(im) && c.drawImage(im, (w-im.naturalWidth*h/64)/2, 0, im.naturalWidth*h/64, im.naturalHeight*h/64); } else drawTreePreview(c, w, h, def.tree); }
-    else if (t === 'up'){ const d = DRAW[id]; if (d){ const s = Math.min(w/(d.w+4), h/(d.h+4)), off = document.createElement('canvas'); off.width = d.w+8; off.height = d.h+8; const oc = off.getContext('2d'); d.f(oc, 4, 4, 1, 0);
-        c.drawImage(off, (w - off.width*s)/2, (h - off.height*s)/2, off.width*s, off.height*s); }
-      else { const off = document.createElement('canvas'); off.width = 64; off.height = 48; const oc = off.getContext('2d'); oc.save(); oc.translate(id==='cerco'?-150:id==='camino'?-104:id==='estanque'?-8:id==='rocas'?0:0, id==='cerco'?-78:id==='camino'?-56:id==='estanque'?-170:id==='rocas'?-40:0);
-        if (id === 'cerco') drawFence(oc); else if (id === 'camino') drawPath(oc); else if (id === 'estanque') drawPond(oc); else if (id === 'rocas') ok(ROCKS[0]) && oc.drawImage(ROCKS[0], 16, 56, 32, 32); oc.restore();
-        c.drawImage(off, 0, 0, w, h); } }
+    else if (t === 'plant'){ const def = PLANTS[id];
+      if (def.bush){ const im = def.bush[2]; ok(im) && c.drawImage(im, (w-im.naturalWidth*h/64)/2, 0, im.naturalWidth*h/64, im.naturalHeight*h/64); }
+      else if (def.tree){ const im = TX[def.tree]; if (ok(im)){ const sc = Math.floor(h/im.naturalHeight) || 1; c.drawImage(im, (w-im.naturalWidth*sc)/2, h-im.naturalHeight*sc, im.naturalWidth*sc, im.naturalHeight*sc); } }
+      else if (def.carrot && ok(TX.carrot)) c.drawImage(TX.carrot, 48, 0, 16, 32, (w-32)/2, h-64, 32, 64); }
+    else if (t === 'up'){ const off = document.createElement('canvas'), oc = off.getContext('2d'); oc.imageSmoothingEnabled = false;
+      if (id === 'casa'){ off.width = 64; off.height = 82; ok(TX.cabin) && oc.drawImage(TX.cabin, 0, 0); }
+      else if (id === 'corral'){ off.width = 64; off.height = 48; fenceTile(oc,'tl',0,0); fenceTile(oc,'h',16,0); fenceTile(oc,'h',32,0); fenceTile(oc,'tr',48,0); fenceTile(oc,'v',0,16); fenceTile(oc,'v',48,16); fenceTile(oc,'bl',0,32); ok(TX.fence) && oc.drawImage(TX.fence, 64, 32, 32, 16, 16, 32, 32, 16); fenceTile(oc,'br',48,32); }
+      else if (id === 'patio'){ off.width = 64; off.height = 48; tilePatch(oc, 0, 0, 4, 3); }
+      else if (id === 'huerta'){ off.width = 48; off.height = 56; tilePatch(oc, 0, 8, 3, 3); ok(TX.carrot) && [[10,30],[34,30],[10,52],[34,52]].forEach(([x,y]) => oc.drawImage(TX.carrot, 48, 0, 16, 32, x-8, y-30, 16, 32)); }
+      else if (id === 'flores'){ off.width = 24; off.height = 16; ok(TX.flower) && [[2,6],[13,2],[10,10]].forEach(([x,y]) => oc.drawImage(TX.flower, x, y)); }
+      else if (id === 'pastos'){ off.width = 32; off.height = 16; ok(TX.tuft) && [[0,4],[16,2]].forEach(([x,y]) => oc.drawImage(TX.tuft, x, y)); }
+      else if (id === 'rocas'){ off.width = 32; off.height = 32; ok(ROCKS[0]) && oc.drawImage(ROCKS[0], 0, 0, 32, 32); }
+      const sc = Math.min(w/off.width, h/off.height); c.drawImage(off, (w-off.width*sc)/2, (h-off.height*sc)/2, off.width*sc, off.height*sc); }
     cv.style.imageRendering = 'pixelated'; });
 }
-function drawTreePreview(c, w, h, fruit){ const off = document.createElement('canvas'); off.width = 40; off.height = 48; const oc = off.getContext('2d'); drawTree(oc, 20, 46, 4, fruit, true); c.drawImage(off, (w - h*40/48)/2, 0, h*40/48, h); }
 
 /* ---------- mercado ---------- */
 const count = k => G.animals.filter(a => a.kind === k).length;
 function pay(p){ const k = S.me; if ((S.gems[k]||0) < p){ toast(`Te faltan ${p-(S.gems[k]||0)} gemas`); return false; } S.gems[k] -= p; return true; }
+const freeSlots = () => PLANT_SLOTS.length - G.plants.filter(q => !PLANTS[q.kind].carrot).length;
+const freeCarrots = () => CARROT_SLOTS.length - G.plants.filter(q => PLANTS[q.kind].carrot).length;
 function marketView(){
   const gems = S.gems[S.me]||0, cats = ['Animales','Plantas','Mejoras'];
   let h = `<div class="row" style="margin-top:6px"><button class="btn sm" onclick="farmGo('farm')">← Granja</button><h2 class="grow" style="text-align:center;font-size:22px">Mercado</h2>${gem(gems)}</div>
@@ -338,19 +312,21 @@ function marketView(){
     <div class="seg">${cats.map(c => `<button class="${cat===c?'on':''}" onclick="mktSet('${c}')">${c}</button>`).join('')}</div><div class="card"><div class="list">`;
   const row = (pv, name, desc, right) => `<div class="it"><canvas class="pv" ${pv} width="96" height="72" style="width:64px;height:48px;flex:none"></canvas><div class="grow"><b>${name}</b>${desc?`<div class="small muted">${desc}</div>`:''}</div>${right}</div>`;
   const buy = (p, can, fn) => `<button class="btn sm pri" ${gems>=p && can ? '' : 'disabled'} onclick="${fn}">${gem(p)}</button>`;
-  if (cat === 'Animales') Object.entries(ANIMALS).forEach(([k,a]) => { const n = count(k), lock = a.need && !own(a.need);
-    h += row(`data-t="animal" data-id="${k}"`, a.n, lock ? `Necesitás: ${UPS[a.need].n.toLowerCase()}` : `${a.d} · tenés ${n}/${a.max}`, n >= a.max ? '<span class="pill">Completo</span>' : lock ? '<span class="pill">🔒</span>' : buy(a.p, true, `buyAnimal('${k}')`)); });
-  if (cat === 'Plantas'){ const free = PLANT_SLOTS.length - G.plants.length;
-    h += `<div class="small muted" style="padding:4px 0 8px">Crecen con los días que cumplen. Lugares libres: ${free}/${PLANT_SLOTS.length}</div>`;
-    Object.entries(PLANTS).forEach(([k,p]) => { h += row(`data-t="plant" data-id="${k}"`, p.n, p.d || 'Chiquito al plantarlo, grande en una semana.', buy(p.p, free > 0, `buyPlant('${k}')`)); }); }
-  if (cat === 'Mejoras') Object.entries(UPS).forEach(([k,u]) => { if (u.base) return;
+  if (cat === 'Animales') Object.entries(ANIMALS).forEach(([k,a]) => { const n = count(k);
+    h += row(`data-t="animal" data-id="${k}"`, a.n, `${a.d} · tenés ${n}/${a.max}`, n >= a.max ? '<span class="pill">Completo</span>' : buy(a.p, true, `buyAnimal('${k}')`)); });
+  if (cat === 'Plantas'){
+    h += `<div class="small muted" style="padding:4px 0 8px">Crecen con los días que cumplen. Lugares libres: ${freeSlots()}/${PLANT_SLOTS.length}${own('huerta') ? ` · huerta: ${freeCarrots()}/${CARROT_SLOTS.length}` : ''}</div>`;
+    Object.entries(PLANTS).forEach(([k,p]) => { const lock = p.carrot && !own('huerta'), free = p.carrot ? freeCarrots() : freeSlots();
+      h += row(`data-t="plant" data-id="${k}"`, p.n, lock ? 'Necesitás la huerta (en Mejoras).' : (p.d || 'Chiquito al plantarlo, grande en una semana.'), lock ? '<span class="pill">🔒</span>' : buy(p.p, free > 0, `buyPlant('${k}')`)); }); }
+  if (cat === 'Mejoras') Object.entries(UPS).forEach(([k,u]) => {
     h += row(`data-t="up" data-id="${k}"`, u.n, u.d || '', own(k) ? '<span class="pill veg">✓</span>' : buy(u.p, true, `buyUp('${k}')`)); });
-  return h + `</div></div><div class="small muted" style="padding:0 6px">Las gemas salen de las misiones y de cosechar fruta de los árboles.</div>`;
+  return h + `</div></div><div class="small muted" style="padding:0 6px">Las gemas salen de las misiones y de cosechar manzanas y zanahorias.</div>`;
 }
 window.mktSet = c => { cat = c; render(); };
 window.farmGo = v => { view = v; render(); scrollTo(0,0); };
 window.toggleNight = () => { forceNight = forceNight == null ? !isNight() : null; render(); };
-window.buyPlant = k => { if (G.plants.length >= PLANT_SLOTS.length || !pay(PLANTS[k].p)) return; G.plants.push({id: uid(), kind: k, born: todayISO()}); save(); confetti(); toast(`🌱 Plantaste: ${PLANTS[k].n}`); render(); };
+window.buyPlant = k => { const p = PLANTS[k]; if ((p.carrot ? (!own('huerta') || freeCarrots() <= 0) : freeSlots() <= 0) || !pay(p.p)) return;
+  G.plants.push({id: uid(), kind: k, born: todayISO()}); save(); confetti(); toast(`🌱 Plantaste: ${p.n}`); render(); };
 window.buyUp = k => { if (own(k) || !pay(UPS[k].p)) return; G.own[k] = true; bgDirty = true; save(); confetti(); toast(`✨ ${UPS[k].n} en la granja`); render(); };
 
 /* ---------- adopción con nombre (y color o pelaje) ---------- */
@@ -387,7 +363,6 @@ VIEWS.granja = function(){
   let h = `<div class="row" style="margin-top:6px"><h2 class="grow" style="font-size:24px">La granja</h2>${gem(S.gems[S.me]||0)}</div>
     <div class="card" style="padding:8px"><canvas id="farmCv" width="${W}" height="${H}" style="width:100%;display:block;border-radius:12px;image-rendering:pixelated;touch-action:manipulation"></canvas>
     <div class="small" style="margin:8px 4px 0">${night ? 'Shhh… todos duermen 💤' : G.animals.length === 1 ? `${esc(c0.name || 'Tu gato')} pasea por la granja. Tocalo.` : `${G.animals.length} animales andan por la granja. Tocalos.`}</div>
-    ${own('bebedero') || own('comedero') ? `<div class="row small" style="margin:6px 4px 0;gap:12px">${own('bebedero') ? `<span class="grow">Bebedero <b>${Math.round(lv.w*100)}%</b></span>` : ''}${own('comedero') ? `<span class="grow">Comedero <b>${Math.round(lv.f*100)}%</b></span>` : ''}</div>` : ''}
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri grow" onclick="farmGo('market')">Mercado</button><button class="btn" onclick="toggleNight()">${night ? 'Ver de día' : 'Ver de noche'}</button></div></div>
     <div class="card"><h3>Tus animales <span class="pill" style="margin-left:auto">${G.animals.length}</span></h3><div class="list">`;
   G.animals.forEach(a => { const st = stageOf(a);
@@ -413,6 +388,6 @@ window.farmTeaser = function(){
     <div class="grow"><b>La granja</b><div class="small muted">${isNight() ? 'Todos duermen 💤' : `${esc(c0.name || 'Tu gatito')}${G.animals.length > 1 ? ` y ${G.animals.length-1} más` : ''} te esperan`}</div></div>${gem(S.gems[S.me]||0)}</div>`;
 };
 const _hoy = VIEWS.hoy; VIEWS.hoy = function(){ _hoy(); paintPreviews(); };
-const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (licencia CraftPix, no redistribuibles); caballos, gato, árboles, terreno y edificios hechos para KetoDuo. Ver CREDITS.md.</div>`; };
+const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (no redistribuibles). Created with asset from "Tiny Forest Farm" by CozyFae — cozy-fae.itch.io. Pasto, cercas, tierra, manzano y zanahorias del sample "Cozy Farm 16x16". Caballos y gato hechos para KetoDuo. Ver CREDITS.md.</div>`; };
 render();
 })();
