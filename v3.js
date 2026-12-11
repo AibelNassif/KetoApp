@@ -31,7 +31,10 @@ const gem = n => `<span class="gp"><img src="${GEM}" alt="gemas">${n ?? ''}</spa
 
 /* ---------- caballos (sprites LPC de v3) ---------- */
 const COATS = {castano:{n:'Castaño', f:'brown'}, blanco:{n:'Blanco', f:'white'}, bayo:{n:'Bayo', f:'golden'}, gris:{n:'Gris', f:'gray'}, moro:{n:'Moro', f:'black'}};
-const IMG = {}; // caballo LPC retirado: se reemplaza por el caballo de CraftPix cuando estén los archivos
+const IMG = {};
+// caballo y potrillo: arte propio de KetoDuo (tools/horsegen.py), hojas de 48x48 con caminar, quieto y comer
+const HCOATS = {castano:{n:'Castaño'}, alazan:{n:'Alazán'}, bayo:{n:'Bayo'}, tordillo:{n:'Tordillo'}, moro:{n:'Moro'}, blanco:{n:'Blanco'}};
+const HSH = {}; const hsheet = (kind, coat) => HSH[kind+coat] ??= img(`assets/own/${kind}_${HCOATS[coat] ? coat : 'castano'}.png`);
 const ROWS = {walk:{N:4,W:5,S:6,E:7}, eat:{N:9,W:10,S:11,E:12}, idle:8}, IDLE_COL = {N:0,W:1,S:2,E:3};
 const BAND = {W:{r:[52,70], c:[56,68]}, E:{r:[52,70], c:[59,71]}, N:{r:[55,80], c:[60,68]}, S:{r:[52,74], c:[60,68]}};
 const FOOT = {N:108, W:95, S:96, E:95};
@@ -108,6 +111,7 @@ const ANIMALS = {
   urogallo: {n:'Urogallo', d:'Un pájaro elegante de bosque.', p:55, max:2, st:[{n:'Urogallo', hunt:'Grouse'}]},
   zorro:    {n:'Zorrito', d:'Mascota pícara (no toca a las gallinas).', p:80, max:1, st:[{n:'Zorro', hunt:'Fox'}]},
   ternero:  {n:'Ternero', d:'Crece hasta ser un toro.', p:110, max:2, need:'granero', st:[{n:'Ternero', sh:'Calf', fs:64, min:0}, {n:'Toro', sh:'Bull', fs:64, min:10}]},
+  caballo:  {n:'Potrillo', d:'Elegís el pelaje. Crece hasta ser un caballo adulto.', p:120, max:4, need:'establo', st:[{n:'Potrillo', own:'Foal', min:0}, {n:'Caballo', own:'Horse', min:10}]},
   ciervo:   {n:'Ciervo', d:'El animal más majestuoso de la granja.', p:180, max:1, st:[{n:'Ciervo', hunt:'Deer'}]},
 };
 const BUSH = n => [3,2,1].map(i => img(`assets/bush/${n}${/^(Fern1|Bush_simple1)$/.test(n) ? '_' : ''}${i}.png`));
@@ -134,7 +138,7 @@ const UPS = {
   cerco:    {n:'Corral con cerco', p:70, d:'Un corral para los animales grandes.'},
   gallinero:{n:'Gallinero', p:90, d:'Permite comprar pollitos.'},
   estanque: {n:'Estanque', p:120},
-  establo:  {n:'Establo', p:150, d:'Para el futuro caballo.'},
+  establo:  {n:'Establo', p:150, d:'Permite comprar caballos.'},
   granero:  {n:'Granero', p:250, d:'Permite comprar terneros.'},
   casa:     {n:'Casita de campo', p:300},
   molino:   {n:'Molino', p:350, d:'Con aspas que giran.'},
@@ -228,6 +232,8 @@ function sprite(a, mode, dir, fi){ // devuelve [imagen, sx, sy, w, h, anclaX, an
   if (st.cat){ const f = mode === 'walk' ? catFrame(a.color, fi%2 ? 'side1' : 'side0') : catFrame(a.color, dir === 'N' || dir === 'S' ? 'front' : 'side0');
     return [f, 0, 0, f.width, f.height, f.width/2, f.height, (dir === 'W') && f.width === 20]; }
   if (st.horse != null){ const f = frames(a.coat, st.horse); if (!f) return null; const im = mode === 'idle' ? f.idle[dir] : f[mode === 'eat' ? 'eat' : 'walk'][dir][fi%4]; return [im, 0, 0, 128, 128, 64, FOOT[dir]]; }
+  if (st.own){ const im = hsheet(st.own, a.coat); if (!ok(im)) return null; const eat = mode === 'eat' && (dir === 'W' || dir === 'E'), row = eat ? (dir === 'W' ? 8 : 9) : (mode === 'walk' ? 0 : 4) + DIRROW[dir], n = mode === 'walk' ? 6 : 4;
+    const f = eat ? (fi < 4 ? fi : 2 + fi % 2) : fi % n; return [im, f*48, row*48, 48, 48, 24, 44]; }
   if (st.sh){ const im = SH[st.sh]; if (!ok(im)) return null; const fs = st.fs, row = (mode === 'walk' ? 0 : 4) + DIRROW[dir], n = mode === 'walk' ? 6 : 4;
     return [im, (fi%n)*fs, row*fs, fs, fs, fs/2, fs - (fs>32 ? 14 : fs>16 ? 5 : 2)]; }
   if (st.hunt){ const s = SH[st.hunt], im = mode === 'walk' ? s.walk : s.idle; if (!ok(im)) return null; const n = im.naturalWidth/32;
@@ -261,10 +267,10 @@ function step(dt){
   G.animals.forEach(a => { const ac = actor(a); ac.t -= dt; ac.ft += dt; const st = stageOf(a).s;
     if (ac.mode === 'walk'){
       const dx = ac.tx - ac.x, dy = ac.ty - ac.y, d = Math.hypot(dx,dy), sp = st.sh === 'Chick' ? 9 : st.horse != null ? 16 : st.cat ? 15 : 12;
-      if (d < 1.5){ ac.mode = ac.goal === 'eat' && (st.horse != null) ? 'eat' : 'idle'; ac.t = 2 + Math.random()*5; ac.fi = 0; }
+      if (d < 1.5){ ac.mode = st.own && (ac.goal === 'eat' || Math.random() < .6) ? 'eat' : 'idle'; ac.t = 2 + Math.random()*5; ac.fi = 0; }
       else { ac.x += dx/d*sp*dt; ac.y += dy/d*sp*dt; ac.dir = Math.abs(dx) > Math.abs(dy)*.8 ? (dx < 0 ? 'W' : 'E') : (dy < 0 ? 'N' : 'S'); if (ac.ft > .13){ ac.fi++; ac.ft = 0; } }
     } else {
-      if (ac.ft > (ac.mode === 'eat' ? .4 : .28)){ ac.fi = ac.mode === 'eat' ? (ac.fi < 3 ? ac.fi+1 : 2) : ac.fi+1; ac.ft = 0; }
+      if (ac.ft > (ac.mode === 'eat' ? .4 : .28)){ ac.fi++; ac.ft = 0; }
       if (ac.t <= 0){ pick(a, ac); ac.mode = 'walk'; ac.fi = 0; }
     } });
   hearts = hearts.filter(h => (h.t -= dt) > 0);
@@ -300,7 +306,7 @@ function start(){
       if (cd >= TREE_STAGE[4] && G.harvest[p.id] !== todayISO()){ G.harvest[p.id] = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + 3; save(); hearts.push({x:PLANT_SLOTS[ti][0], y:PLANT_SLOTS[ti][1]-30, t:1.2}); toast(`🧺 Cosechaste ${PLANTS[p.kind].n.toLowerCase()}: +3 gemas`); render(); return; }
       if (cd < TREE_STAGE[4]) return toast(`🌱 ${PLANTS[p.kind].n}: da fruta a los ${TREE_STAGE[4]} días de cuidado (${cd}/${TREE_STAGE[4]})`); }
     if (isNight()) return toast('🌙 Shhh… están durmiendo');
-    const hit = G.animals.map(a => [a, actor(a)]).find(([a,ac]) => Math.abs(ac.x-x) < 12 && y < ac.y+3 && y > ac.y-(stageOf(a).s.horse != null ? 32 : 22));
+    const hit = G.animals.map(a => [a, actor(a)]).find(([a,ac]) => Math.abs(ac.x-x) < 12 && y < ac.y+3 && y > ac.y-(stageOf(a).s.own ? 34 : 22));
     if (hit){ const [a,ac] = hit, st = stageOf(a); hearts.push({x:ac.x, y:ac.y-24, t:1.2}); toast(`❤️ ${a.name || 'Sin nombre'} · ${st.s.n}${st.next ? ` · ${st.c}/${st.next.min} días para ${st.next.n.toLowerCase()}` : ''}`); } };
 }
 
@@ -310,8 +316,8 @@ function paintPreviews(){
     const t = cv.dataset.t, id = cv.dataset.id, w = cv.width, h = cv.height;
     if (t === 'animal'){ const a = cv.dataset.aid ? G.animals.find(x => x.id === cv.dataset.aid) : {kind:id, born: todayISO(), color: cv.dataset.color || 'naranja', coat: cv.dataset.coat || 'castano'};
       if (!a) return; const sp = sprite(a, 'idle', a.kind === 'gato' ? 'S' : 'E', 0); if (!sp) return; const [im,sx,sy,sw,sh,ax,ay] = sp;
-      const cropW = sw >= 128 ? 96 : sw, cropH = sw >= 128 ? 80 : sh, sc = Math.max(1, Math.floor(Math.min(w/cropW, h/cropH))), dw = cropW*sc, dh = cropH*sc;
-      c.drawImage(im, sx + ax - cropW/2, sy + ay - cropH + (sw >= 128 ? 2 : 0), cropW, cropH, (w-dw)/2, h-dh, dw, dh); }
+      const big = sw >= 128, hz = sw === 48, cropW = big ? 96 : hz ? 40 : sw, cropH = big ? 80 : hz ? 36 : sh, sc = Math.max(1, Math.floor(Math.min(w/cropW, h/cropH))), dw = cropW*sc, dh = cropH*sc;
+      c.drawImage(im, big ? sx + ax - cropW/2 : hz ? sx + 4 : sx, big ? sy + ay - cropH + 2 : hz ? sy + 10 : sy, cropW, cropH, (w-dw)/2, h-dh, dw, dh); }
     else if (t === 'plant'){ const def = PLANTS[id]; if (def.bush){ const im = def.bush[2]; ok(im) && c.drawImage(im, (w-im.naturalWidth*h/64)/2, 0, im.naturalWidth*h/64, im.naturalHeight*h/64); } else drawTreePreview(c, w, h, def.tree); }
     else if (t === 'up'){ const d = DRAW[id]; if (d){ const s = Math.min(w/(d.w+4), h/(d.h+4)), off = document.createElement('canvas'); off.width = d.w+8; off.height = d.h+8; const oc = off.getContext('2d'); d.f(oc, 4, 4, 1, 0);
         c.drawImage(off, (w - off.width*s)/2, (h - off.height*s)/2, off.width*s, off.height*s); }
@@ -351,7 +357,7 @@ window.buyUp = k => { if (own(k) || !pay(UPS[k].p)) return; G.own[k] = true; bgD
 let adSel = null;
 window.buyAnimal = k => { const a = ANIMALS[k]; if (count(k) >= a.max || (a.need && !own(a.need))) return; if ((S.gems[S.me]||0) < a.p) return toast(`Te faltan ${a.p-(S.gems[S.me]||0)} gemas`); adoptSheet(k, false); };
 function adoptSheet(k, first){
-  const a = ANIMALS[k], colors = k === 'gato' ? CAT_COLORS : k === 'caballo' ? COATS : null; adSel = colors ? Object.keys(colors)[0] : null;
+  const a = ANIMALS[k], colors = k === 'gato' ? CAT_COLORS : k === 'caballo' ? HCOATS : null; adSel = colors ? Object.keys(colors)[0] : null;
   const pv = key => `data-t="animal" data-id="${k}" ${k==='gato' ? `data-color="${key}"` : `data-coat="${key}"`}`;
   $('#sheetPan').innerHTML = `<h2 style="margin:4px 0 2px">${first ? '¡Bienvenidos a la granja!' : `Llega: ${a.n.toLowerCase()}`}</h2>
     <div class="small muted">${first ? 'Empiezan con un gatito. Elegí su color y ponele nombre.' : a.d}</div>
@@ -407,6 +413,6 @@ window.farmTeaser = function(){
     <div class="grow"><b>La granja</b><div class="small muted">${isNight() ? 'Todos duermen 💤' : `${esc(c0.name || 'Tu gatito')}${G.animals.length > 1 ? ` y ${G.animals.length-1} más` : ''} te esperan`}</div></div>${gem(S.gems[S.me]||0)}</div>`;
 };
 const _hoy = VIEWS.hoy; VIEWS.hoy = function(){ _hoy(); paintPreviews(); };
-const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (licencia CraftPix, no redistribuibles); gato, árboles, terreno y edificios hechos para KetoDuo. Ver CREDITS.md.</div>`; };
+const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (licencia CraftPix, no redistribuibles); caballos, gato, árboles, terreno y edificios hechos para KetoDuo. Ver CREDITS.md.</div>`; };
 render();
 })();
