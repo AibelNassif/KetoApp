@@ -1,0 +1,8 @@
+{
+  // Worker "ketoapp": sirve la app desde la raíz del repo y pide la clave (secreto CLAVE) antes de todo.
+  "name": "ketoapp",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "keep_vars": true
+}

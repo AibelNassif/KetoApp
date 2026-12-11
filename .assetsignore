@@ -1,0 +1,13 @@
+# No se publican: código del Worker, configuración, herramientas y documentos internos
+.git
+.gitignore
+.assetsignore
+worker.js
+wrangler.jsonc
+tools
+node_modules
+*.md
+*.py
+*.pdf
+plan-keto.json
+data.js

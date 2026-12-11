@@ -1,4 +1,4 @@
-// Candado de KetoDuo en Cloudflare Pages: pide una clave una sola vez por dispositivo.
+// Candado de KetoDuo (Cloudflare Worker con archivos estáticos): pide una clave una sola vez por dispositivo.
 // La clave se configura en Cloudflare como secreto CLAVE (nunca en el repo).
 // Protege todo (los sprites no se pueden redistribuir) salvo el ícono y el manifest,
 // que el iPhone baja sin cookies al "Agregar a inicio".
@@ -28,7 +28,8 @@ button{margin-top:12px;width:100%;font:inherit;font-weight:800;padding:14px;bord
     { status: error ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
-export async function onRequest({ request, env, next }) {
+async function gate(request, env) {
+  const next = () => env.ASSETS.fetch(request);
   const url = new URL(request.url);
   if (PUBLIC.test(url.pathname)) return next();
   if (!env.CLAVE) return new Response('Falta configurar el secreto CLAVE en Cloudflare.', { status: 500 });
@@ -44,3 +45,5 @@ export async function onRequest({ request, env, next }) {
   }
   return page(false);
 }
+
+export default { fetch: (request, env) => gate(request, env) };
