@@ -1,10 +1,6 @@
 # Créditos
 
-## Caballos
-**"[LPC] Horses"** por **bluecarrot16** — https://opengameart.org/content/lpc-horses
-Basado en el estilo de los animales de granja LPC de daneeklu.
-Licencias publicadas por el autor (versión original "[LPC] Horse"): CC-BY 3.0, GPL 3.0, GPL 2.0, OGA-BY 3.0.
-Modificaciones en KetoDuo: las edades se generan duplicando o quitando filas y columnas enteras de píxeles (potrillo más chico y de cuerpo corto, joven intermedio, adulto con el tronco más robusto).
-
-## Resto del arte
-Granja, establo, bebedero, comedero, decoraciones e íconos: hechos para KetoDuo.
+## Granja
+- **Animales de granja** (pollito, gallo, cordero, oveja, lechón, pavo, ternero, toro), **animales de caza** (liebre, zorro, ciervo, urogallo), **arbustos** y **rocas**: packs gratuitos de **CraftPix.net** — licencia https://craftpix.net/file-licenses/ . Se pueden usar en proyectos personales y comerciales, pero **no se pueden redistribuir los archivos originales**. Por eso este repo tiene que quedar **privado**.
+- **Caballos**: "[LPC] Horses" por **bluecarrot16** — https://opengameart.org/content/lpc-horses (CC-BY 3.0 / GPL). Las edades se generan duplicando o quitando filas y columnas de píxeles.
+- **Hecho para KetoDuo** (arte propio): gato, árboles frutales, pasto, camino de piedra, estanque, cerco, cucha, bebedero, comedero, pozo, gallinero, establo, granero, casita y molino.
