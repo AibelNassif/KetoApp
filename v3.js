@@ -10,20 +10,13 @@ S.farm ??= {created: todayISO(), horses: [{id:'h1', name:'Canela', coat:'alazan'
 S.misTab ??= 'mis';
 let farmView = 'farm', mktCat = 'Caballos', forceNight = null, raf = 0;
 
-/* ---------- pelajes ---------- */
-const COATS = {
-  alazan:   {n:'Alazán',   b:'#b8673a', s:'#8f4b28', m:'#f3d08f', h:'#4d2816'},
-  tordillo: {n:'Tordillo', b:'#e2e6ee', s:'#b4bac8', m:'#5c6174', h:'#43475a', dap:'#c9cfdb'},
-  moro:     {n:'Moro',     b:'#4a4860', s:'#34334a', m:'#1e1d2a', h:'#141320', sock:'#ece9f3'},
-  bayo:     {n:'Bayo',     b:'#ebc77f', s:'#c9a058', m:'#7c4b28', h:'#56331d'},
-  overo:    {n:'Overo',    b:'#93502e', s:'#743c21', m:'#2f1d15', h:'#20140e', spot:'#f5f0e6'},
-};
+/* ---------- caballos: sprites "[LPC] Horses" de bluecarrot16 (OpenGameArt, CC-BY 3.0 / GPL). Ver CREDITS.md ---------- */
+const COATS = {castano:{n:'Castaño', f:'brown'}, blanco:{n:'Blanco', f:'white'}, bayo:{n:'Bayo', f:'golden'}, gris:{n:'Gris', f:'gray'}, moro:{n:'Moro', f:'black'}};
+const OLDC = {alazan:'castano', tordillo:'blanco', overo:'gris'};
+S.farm.horses.forEach(h => { if (OLDC[h.coat]) h.coat = OLDC[h.coat]; if (!COATS[h.coat]) h.coat = 'castano'; }); save();
 const NAMES = ['Luna','Tormenta','Pampa','Bombón','Estrella','Trueno','Mora','Chispa'];
-const STAGES = [
-  {n:'Potrillo', min:0,  bw:7,  bh:3, L:5, hw:3, nw:1},
-  {n:'Joven',    min:5,  bw:9,  bh:4, L:5, hw:4, nw:2},
-  {n:'Adulto',   min:14, bw:12, bh:5, L:6, hw:5, nw:2},
-];
+// cut = fracción de filas/columnas del tronco y cuello que se quitan: el potrillo queda flaco, de patas largas y cabeza grande
+const STAGES = [{n:'Potrillo', min:0, cut:.5}, {n:'Joven', min:5, cut:.25}, {n:'Adulto', min:14, cut:0}];
 const careCache = {};
 function careDays(h){
   const key = h.id + todayISO(); if (careCache[key] != null) return careCache[key];
@@ -33,46 +26,40 @@ function careDays(h){
 }
 function stageOf(h){ const c = careDays(h); let i = 0; STAGES.forEach((s,j) => { if (c >= s.min) i = j; }); return {i, c, s:STAGES[i], next:STAGES[i+1]}; }
 
-/* ---------- sprite del caballo (generado en píxeles, mirando a la derecha) ---------- */
-function horsePixels(st, coat, frame, graze){
-  const {bw, bh, L, hw, nw} = st, P = [], put = (x,y,c) => P.push([x,y,c]);
-  const bx = 2, by = -L - bh;
-  for (let x=0; x<bw; x++) for (let y=0; y<bh; y++){
-    if ((x===0||x===bw-1) && y===0) continue;                       // esquinas redondeadas
-    let c = y===bh-1 ? coat.s : coat.b;
-    if (coat.spot && (((x*5+y*3)%7===0) || (x>=bw/2-1 && x<=bw/2 && y<bh-1))) c = coat.spot;
-    if (coat.dap && (x+y*2)%4===0 && y<bh-1) c = coat.dap;
-    put(bx+x, by+y, c);
-  }
-  const legs = bw > 8 ? [bx, bx+2, bx+bw-3, bx+bw-1] : [bx, bx+1, bx+bw-2, bx+bw-1];
-  legs.forEach((lx,i) => { const sw = frame ? (i%2 ? 1 : -1) : 0;
-    for (let y=0; y<L; y++){ const low = y >= L-2;
-      const c = y===L-1 ? coat.h : (coat.sock && low ? coat.sock : (i===1||i===2 ? coat.s : coat.b));
-      put(lx + (low ? sw : 0), -L+y, c); } });
-  put(bx-1, by, coat.m); put(bx-1, by+1, coat.m); put(bx-2, by+2, coat.m); if (bh>3) put(bx-2, by+3, coat.m);   // cola
-  const fx = bx + bw - 1;
-  if (!graze){
-    const nh = bh;
-    for (let i=1; i<=nh; i++){ const nx = fx + ((i+1)>>1); put(nx, by-i+1, coat.b); if (nw > 1) put(nx-1, by-i+1, coat.b); put(nx-nw, by-i+1, coat.m); }
-    const hx = fx + ((nh+1)>>1), hy = by - nh;
-    for (let x=0; x<hw; x++){ put(hx+x, hy, coat.b); put(hx+x, hy+1, x>=hw-1 ? coat.s : coat.b); }
-    if (hw > 4) put(hx+hw-1, hy+1, '#2a1d16');
-    put(hx, hy-1, coat.s); if (nw > 1) put(hx+1, hy-1, coat.s); put(hx+1, hy, '#1b1410'); put(hx-1, hy, coat.m); put(hx-1, hy+1, coat.m);
-  } else {
-    let nx = fx + 1, ny = by;
-    while (ny < -2){ put(nx, ny, coat.b); if (nw > 1) put(nx-1, ny, coat.m); ny++; if ((ny-by)%2===0) nx++; }
-    const hx = nx + (frame ? 1 : 0);
-    for (let x=0; x<hw; x++){ put(hx+x-1, -2, coat.b); put(hx+x-1, -1, x>=hw-1 ? coat.s : coat.b); }
-    put(hx-1, -3, coat.s); put(hx, -2, '#1b1410');
-  }
-  return P;
+const IMG = {};
+Object.entries(COATS).forEach(([k,c]) => { const im = new Image(); im.onload = () => paintMinis(); im.src = `sprites/horse-${c.f}.png`; IMG[k] = im; });
+const ROWS = {walk:{N:4,W:5,S:6,E:7}, eat:{N:9,W:10,S:11,E:12}, idle:8}, IDLE_COL = {N:0,W:1,S:2,E:3};
+const BAND = {W:{r:[52,70], c:[56,68]}, E:{r:[52,70], c:[59,71]}, N:{r:[55,80], c:[60,68]}, S:{r:[52,74], c:[60,68]}};
+const FOOT = {N:108, W:95, S:96, E:95};
+function cell(im, r, c){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.getContext('2d').drawImage(im, c*128, r*128, 128, 128, 0, 0, 128, 128); return cv; }
+function shrink(src, dir, cut){
+  if (!cut) return src;
+  const b = BAND[dir], every = Math.round(1/cut), d = src.getContext('2d').getImageData(0,0,128,128).data;
+  const kr = [], kc = [];
+  for (let y=0; y<128; y++) if (!(y>=b.r[0] && y<=b.r[1] && (y-b.r[0])%every===0)) kr.push(y);
+  for (let x=0; x<128; x++) if (!(x>=b.c[0] && x<=b.c[1] && (x-b.c[0])%every===0)) kc.push(x);
+  const out = document.createElement('canvas'); out.width = out.height = 128; const oc = out.getContext('2d'), od = oc.createImageData(128,128);
+  const oy = 128 - kr.length, ox = (128 - kc.length) >> 1;
+  kr.forEach((sy,iy) => kc.forEach((sx,ix) => { const si = (sy*128+sx)*4, di = ((oy+iy)*128 + ox+ix)*4;
+    od.data[di] = d[si]; od.data[di+1] = d[si+1]; od.data[di+2] = d[si+2]; od.data[di+3] = d[si+3]; }));
+  oc.putImageData(od, 0, 0); return out;
 }
-function drawHorse(ctx, x, y, h, frame, flip, graze){
-  const st = stageOf(h).s, coat = COATS[h.coat] || COATS.alazan;
-  const cx = 2 + st.bw/2;
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(Math.round(x-st.bw/2-1), Math.round(y), st.bw+3, 1);
-  horsePixels(st, coat, frame, graze).forEach(([lx,ly,c]) => {
-    ctx.fillStyle = c; ctx.fillRect(Math.round(x + (flip ? -(lx-cx) : (lx-cx))), Math.round(y + ly), 1, 1); });
+const FR = {};
+function frames(coat, si){
+  const key = coat + si; if (FR[key]) return FR[key];
+  const im = IMG[coat]; if (!im || !im.complete || !im.naturalWidth) return null;
+  const cut = STAGES[si].cut, f = {walk:{}, eat:{}, idle:{}};
+  ['N','W','S','E'].forEach(d => {
+    f.walk[d] = [0,1,2,3].map(c => shrink(cell(im, ROWS.walk[d], c), d, cut));
+    f.eat[d]  = [0,1,2,3].map(c => shrink(cell(im, ROWS.eat[d], c), d, cut));
+    f.idle[d] = shrink(cell(im, ROWS.idle, IDLE_COL[d]), d, cut); });
+  return FR[key] = f;
+}
+function drawHorse(ctx, x, y, h, anim, dir, fi){
+  const f = frames(h.coat, stageOf(h).i); if (!f) return;
+  const img = anim === 'idle' ? f.idle[dir] : f[anim][dir][fi % 4];
+  ellipse(ctx, Math.round(x), Math.round(y-1), dir==='N'||dir==='S' ? 9 : 18, 2, 'rgba(0,0,0,.14)');
+  ctx.drawImage(img, Math.round(x - 64), Math.round(y - FOOT[dir]));
 }
 
 /* ---------- utilidades de dibujo ---------- */
@@ -143,27 +130,28 @@ function levels(){ const t = todayISO(); let w = 0, f = 0;
 function isNight(){ if (forceNight != null) return forceNight; const h = new Date().getHours(); return h >= 20 || h < 7; }
 function dusk(){ const h = new Date().getHours(); return forceNight==null && (h === 19 || h === 7); }
 
-/* ---------- animación ---------- */
+/* ---------- animación (mundo 144x120, dibujado al doble; caballos a resolución completa) ---------- */
 const actors = {}; let hearts = [], chickens = null;
 function actor(h){
-  if (!actors[h.id]){ const r = Math.random; actors[h.id] = {x: 40 + r()*80, y: 60 + r()*45, tx:0, ty:0, mode:'graze', t: 1 + r()*3, flip: r()<.5, f:0, ft:0}; }
+  if (!actors[h.id]){ const r = Math.random; actors[h.id] = {x: 30 + r()*90, y: 66 + r()*42, tx:0, ty:0, mode:'eat', t: 2 + r()*4, dir: r()<.5 ? 'W' : 'E', fi: 2, ft: 0}; }
   return actors[h.id];
 }
 function pickTarget(a){
   const r = Math.random(), lv = levels();
-  if (r < .15 && lv.w > 0){ a.tx = WX - 4 + Math.random()*4; a.ty = WY + 12; }
-  else if (r < .3 && lv.f > 0){ a.tx = FX - 2 + Math.random()*4; a.ty = FY + 12; }
-  else { a.tx = 14 + Math.random()*116; a.ty = 54 + Math.random()*58; }
+  if (r < .15 && lv.w > 0){ a.tx = WX + 2; a.ty = WY + 16; }
+  else if (r < .3 && lv.f > 0){ a.tx = FX + 2; a.ty = FY + 16; }
+  else { a.tx = 18 + Math.random()*108; a.ty = 60 + Math.random()*52; }
 }
 function step(dt){
   S.farm.horses.forEach(h => { const a = actor(h); a.t -= dt; a.ft += dt;
     if (a.mode === 'walk'){
-      const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx,dy), sp = 7 + stageOf(h).i*1.5;
-      if (d < 1){ a.mode = Math.random() < .7 ? 'graze' : 'idle'; a.t = 2 + Math.random()*5; }
-      else { a.x += dx/d*sp*dt; a.y += dy/d*sp*dt; a.flip = dx < 0; if (a.ft > .22){ a.f ^= 1; a.ft = 0; } }
+      const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx,dy), sp = 6 + stageOf(h).i;
+      if (d < 1){ a.mode = Math.random() < .65 ? 'eat' : 'idle'; a.t = 3 + Math.random()*6; a.fi = 0; a.ft = 0; }
+      else { a.x += dx/d*sp*dt; a.y += dy/d*sp*dt; a.dir = Math.abs(dx) > Math.abs(dy)*.8 ? (dx<0 ? 'W' : 'E') : (dy<0 ? 'N' : 'S');
+        if (a.ft > .15){ a.fi = (a.fi+1) % 4; a.ft = 0; } }
     } else {
-      if (a.mode === 'graze' && a.ft > .5){ a.f ^= 1; a.ft = 0; }
-      if (a.t <= 0){ pickTarget(a); a.mode = 'walk'; a.f = 0; }
+      if (a.mode === 'eat' && a.ft > .4){ a.fi = a.fi < 3 ? a.fi+1 : 2; a.ft = 0; }   // baja la cabeza y mastica
+      if (a.t <= 0){ pickTarget(a); a.mode = 'walk'; a.fi = 0; }
     } });
   if (own('chickens')){ chickens ??= [0,1,2].map(i => ({x:50+i*8, y:46+i*3, t:Math.random()*2, vx:0, vy:0}));
     chickens.forEach(k => { k.t -= dt; if (k.t <= 0){ k.vx = (Math.random()-.5)*8; k.vy = (Math.random()-.5)*5; k.t = .6 + Math.random()*2; }
@@ -172,16 +160,19 @@ function step(dt){
 }
 let zt = 0;
 function draw(ctx){
-  const lv = levels(), night = isNight();
+  const lv = levels(), night = isNight(); ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.scale(2,2);
   ctx.drawImage(bg, 0, 0); drawWater(ctx, lv.w); drawFood(ctx, lv.f);
   if (!night){
     if (own('ball')) { R(ctx,95,99,3,3,'#e04f4f'); R(ctx,95,99,1,1,'#fff'); }
     if (chickens) chickens.forEach(k => { R(ctx,k.x|0,k.y|0,3,2,'#ffffff'); R(ctx,(k.x|0)+2,(k.y|0)-1,1,1,'#ffffff'); R(ctx,(k.x|0)+3,(k.y|0)-1,1,1,'#f0a030'); R(ctx,(k.x|0)+2,(k.y|0)-2,1,1,'#e04040'); });
-    S.farm.horses.map(h => [h, actor(h)]).sort((p,q) => p[1].y - q[1].y)
-      .forEach(([h,a]) => drawHorse(ctx, a.x, a.y, h, a.f, a.flip, a.mode === 'graze'));
-    hearts.forEach(hh => { const y = hh.y - (1.2 - hh.t)*8; ctx.fillStyle = '#ff5d7a';
-      [[0,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[1,3]].forEach(([x,yy]) => ctx.fillRect((hh.x|0)+x-1, (y|0)+yy, 1, 1)); });
   }
+  ctx.restore();
+  if (!night) S.farm.horses.map(h => [h, actor(h)]).sort((p,q) => p[1].y - q[1].y)
+    .forEach(([h,a]) => drawHorse(ctx, a.x*2, a.y*2, h, a.mode, a.dir, a.fi));
+  ctx.save(); ctx.scale(2,2);
+  hearts.forEach(hh => { const y = hh.y - (1.2 - hh.t)*8; ctx.fillStyle = '#ff5d7a';
+    [[0,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[1,3]].forEach(([x,yy]) => ctx.fillRect((hh.x|0)+x-1, (y|0)+yy, 1, 1)); });
   if (dusk()){ ctx.fillStyle = 'rgba(255,140,60,.16)'; ctx.fillRect(0,0,W,H); }
   if (night){
     ctx.fillStyle = 'rgba(14,20,58,.58)'; ctx.fillRect(0,0,W,H);
@@ -193,6 +184,7 @@ function draw(ctx){
     [0,1,2].forEach(i => { const ph = (zt*0.5 + i/3) % 1, sz = 3 + i; const x = zx + i*4 + Math.sin(ph*6)*1.5, y = zy + 10 - ph*12;
       ctx.fillStyle = `rgba(255,255,255,${1-ph})`; zGlyph(ctx, x|0, y|0, sz); });
   }
+  ctx.restore();
 }
 function zGlyph(c, x, y, s){ c.fillRect(x, y, s, 1); c.fillRect(x, y+s-1, s, 1); for (let i=1;i<s-1;i++) c.fillRect(x+s-1-i, y+i, 1, 1); }
 function startFarm(){
@@ -203,8 +195,8 @@ function startFarm(){
   raf = requestAnimationFrame(loop);
   cv.onclick = e => { const b = cv.getBoundingClientRect(), x = (e.clientX-b.left)/b.width*W, y = (e.clientY-b.top)/b.height*H;
     if (isNight()) return toast('🌙 Shhh… están durmiendo');
-    const hit = S.farm.horses.map(h => [h, actor(h)]).find(([h,a]) => Math.abs(a.x-x) < 8 && y < a.y+2 && y > a.y-20);
-    if (hit){ const [h,a] = hit, st = stageOf(h); hearts.push({x:a.x, y:a.y-14, t:1.2});
+    const hit = S.farm.horses.map(h => [h, actor(h)]).find(([h,a]) => Math.abs(a.x-x) < 16 && y < a.y+2 && y > a.y-32);
+    if (hit){ const [h,a] = hit, st = stageOf(h); hearts.push({x:a.x, y:a.y-32, t:1.2});
       toast(`❤️ ${h.name} · ${st.s.n}${st.next?` · ${st.c}/${st.next.min} días`:''}`); } };
 }
 
@@ -242,7 +234,7 @@ function marketView(){
     const n = S.farm.horses.length, owned = new Set(S.farm.horses.map(x => x.coat));
     if (n >= HORSE_PRICES.length) h += `<div class="muted small">¡La granja está completa! (máximo ${HORSE_PRICES.length} caballos)</div>`;
     Object.entries(COATS).forEach(([k,c]) => { const has = owned.has(k), p = HORSE_PRICES[n];
-      h += `<div class="it"><canvas class="px" width="28" height="24" data-coat="${k}" style="width:49px;height:42px"></canvas><div class="grow"><b>${c.n}</b><div class="small muted">${has?'Ya vive en la granja':'Llega como potrillo'}</div></div>
+      h += `<div class="it"><canvas class="px" width="96" height="72" data-coat="${k}" style="width:64px;height:48px"></canvas><div class="grow"><b>${c.n}</b><div class="small muted">${has?'Ya vive en la granja':'Llega como potrillo'}</div></div>
         ${has ? '<span class="pill veg">✓</span>' : p==null ? '' : `<button class="btn sm pri" ${gems>=p?'':'disabled'} onclick="buyHorse('${k}')">${p} 💎</button>`}</div>`; });
   } else MARKET[mktCat].forEach(it => {
     if (it.lv){ const cur = own(it.id) || 1;
@@ -264,23 +256,25 @@ VIEWS.granja = function(){
   const lv = levels(), night = isNight(), hs = S.farm.horses;
   const doing = night ? 'Shhh… los caballos duermen en el establo 💤' : hs.length === 1 ? `${hs[0].name} está pastando 🌿` : `${hs.map(x=>x.name).join(', ')} andan sueltos por el pasto 🌿`;
   let h = `<div class="row" style="margin-top:6px"><h2 class="grow" style="font-size:24px">La granja</h2><span class="gem">💎 ${S.gems[S.me]||0}</span></div>
-    <div class="card" style="padding:8px"><canvas id="farmCv" width="${W}" height="${H}" style="width:100%;display:block;border-radius:12px;image-rendering:pixelated;touch-action:manipulation"></canvas>
+    <div class="card" style="padding:8px"><canvas id="farmCv" width="${W*2}" height="${H*2}" style="width:100%;display:block;border-radius:12px;image-rendering:pixelated;touch-action:manipulation"></canvas>
     <div class="small" style="margin:8px 4px 0">${doing}</div>
     <div class="row small" style="margin:8px 4px 0;gap:12px"><span class="grow">💧 Agua <b>${Math.round(lv.w*100)}%</b></span><span class="grow">🌾 Comida <b>${Math.round(lv.f*100)}%</b></span></div>
     ${!night && (lv.w < .5 || lv.f < .5) ? `<div class="small muted" style="margin:4px">El bebedero se llena con el agua que toman ustedes, y el comedero con las comidas que tildan.</div>` : ''}
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri grow" onclick="farmGo('market')">🛒 Mercado</button><button class="btn" onclick="toggleNight()">${night?'☀️ Ver de día':'🌙 Ver de noche'}</button></div></div>
     <div class="card"><h3>🐴 Tus caballos <span class="pill" style="margin-left:auto">${hs.length}/${HORSE_PRICES.length}</span></h3><div class="list">`;
   hs.forEach(x => { const st = stageOf(x);
-    h += `<div class="it"><canvas class="px" width="28" height="24" data-horse="${x.id}" style="width:49px;height:42px"></canvas><div class="grow"><b>${esc(x.name)}</b> <span class="small muted">· ${COATS[x.coat].n} · ${st.s.n}</span>
+    h += `<div class="it"><canvas class="px" width="96" height="72" data-horse="${x.id}" style="width:64px;height:48px"></canvas><div class="grow"><b>${esc(x.name)}</b> <span class="small muted">· ${COATS[x.coat].n} · ${st.s.n}</span>
       ${st.next ? `<div class="bar" style="margin-top:5px"><i style="width:${Math.min((st.c-st.s.min)/(st.next.min-st.s.min)*100,100)}%;background:var(--veg)"></i></div><div class="small muted" style="margin-top:2px">${st.c}/${st.next.min} días de cuidado para ser ${st.next.n.toLowerCase()}</div>` : `<div class="small muted">Adulto hecho y derecho 🏆</div>`}</div>
       <button class="x" onclick="renameHorse('${x.id}')">✏️</button></div>`; });
-  h += `</div><div class="small muted" style="margin-top:6px">Cada día que alguno de los dos cumple (≥70%), los caballos crecen un día: potrillo → joven a los 5 días → adulto a los 14.</div></div>`;
+  h += `</div><div class="row" style="justify-content:space-around;margin-top:10px;text-align:center">${STAGES.map((st,i)=>`<div><canvas class="px" width="96" height="72" data-coat="${hs[0].coat}" data-stage="${i}" style="width:84px;height:63px"></canvas><div class="small muted">${st.n}</div></div>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Cada día que alguno de los dos cumple (≥70%), los caballos crecen un día: potrillo → joven a los 5 días → adulto a los 14.</div></div>`;
   $('#view').innerHTML = h; paintMinis(); startFarm();
 };
 function paintMinis(){
-  document.querySelectorAll('canvas.px').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height);
-    const h = cv.dataset.horse ? S.farm.horses.find(x => x.id === cv.dataset.horse) : {id:'prev'+cv.dataset.coat, coat:cv.dataset.coat, born:todayISO()};
-    drawHorse(c, 12, 22, h, 0, false, false); cv.style.imageRendering = 'pixelated'; });
+  document.querySelectorAll('canvas.px').forEach(cv => { const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0,0,cv.width,cv.height);
+    let coat, si; if (cv.dataset.horse){ const h = S.farm.horses.find(x => x.id === cv.dataset.horse); if (!h) return; coat = h.coat; si = stageOf(h).i; }
+    else { coat = cv.dataset.coat; si = +(cv.dataset.stage ?? 0); }
+    const f = frames(coat, si); if (f) c.drawImage(f.idle.W, 16, 28, 96, 72, 0, 0, 96, 72); cv.style.imageRendering = 'pixelated'; });
 }
 
 /* ---------- integración: pestañas, Hoy y Misiones/Logros ---------- */
@@ -293,10 +287,12 @@ VIEWS.misiones = function(){
 };
 window.farmTeaser = function(){
   const hs = S.farm.horses, night = isNight(), lv = levels();
-  return `<div class="card row" style="gap:12px;cursor:pointer" onclick="go('granja')"><canvas class="px" width="28" height="24" data-horse="${hs[0].id}" style="width:56px;height:48px"></canvas>
+  return `<div class="card row" style="gap:12px;cursor:pointer" onclick="go('granja')"><canvas class="px" width="96" height="72" data-horse="${hs[0].id}" style="width:72px;height:54px"></canvas>
     <div class="grow"><b>La granja</b><div class="small muted">${night ? 'Duermen en el establo 💤' : `${esc(hs[0].name)}${hs.length>1?` y ${hs.length-1} más`:''} pastando · 💧${Math.round(lv.w*100)}% 🌾${Math.round(lv.f*100)}%`}</div></div><span class="gem">💎 ${S.gems[S.me]||0}</span></div>`;
 };
 const _hoy3 = VIEWS.hoy;
 VIEWS.hoy = function(){ _hoy3(); paintMinis(); };
 render();
 })();
+(function(){ const _datos = morePerfil && moreDatos;
+  moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Caballos: "[LPC] Horses" por bluecarrot16 (OpenGameArt, CC-BY 3.0 / GPL). Ver CREDITS.md.</div>`; }; })();
