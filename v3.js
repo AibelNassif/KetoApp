@@ -31,7 +31,7 @@ const gem = n => `<span class="gp"><img src="${GEM}" alt="gemas">${n ?? ''}</spa
 
 /* ---------- caballos (sprites LPC de v3) ---------- */
 const COATS = {castano:{n:'Castaño', f:'brown'}, blanco:{n:'Blanco', f:'white'}, bayo:{n:'Bayo', f:'golden'}, gris:{n:'Gris', f:'gray'}, moro:{n:'Moro', f:'black'}};
-const IMG = {}; Object.entries(COATS).forEach(([k,c]) => IMG[k] = img(`sprites/horse-${c.f}.png`));
+const IMG = {}; // caballo LPC retirado: se reemplaza por el caballo de CraftPix cuando estén los archivos
 const ROWS = {walk:{N:4,W:5,S:6,E:7}, eat:{N:9,W:10,S:11,E:12}, idle:8}, IDLE_COL = {N:0,W:1,S:2,E:3};
 const BAND = {W:{r:[52,70], c:[56,68]}, E:{r:[52,70], c:[59,71]}, N:{r:[55,80], c:[60,68]}, S:{r:[52,74], c:[60,68]}};
 const FOOT = {N:108, W:95, S:96, E:95};
@@ -108,7 +108,6 @@ const ANIMALS = {
   urogallo: {n:'Urogallo', d:'Un pájaro elegante de bosque.', p:55, max:2, st:[{n:'Urogallo', hunt:'Grouse'}]},
   zorro:    {n:'Zorrito', d:'Mascota pícara (no toca a las gallinas).', p:80, max:1, st:[{n:'Zorro', hunt:'Fox'}]},
   ternero:  {n:'Ternero', d:'Crece hasta ser un toro.', p:110, max:2, need:'granero', st:[{n:'Ternero', sh:'Calf', fs:64, min:0}, {n:'Toro', sh:'Bull', fs:64, min:10}]},
-  caballo:  {n:'Potrillo', d:'Elegís el pelaje. Potrillo → joven → adulto.', p:120, max:4, need:'establo', st:[{n:'Potrillo', horse:0, min:0}, {n:'Joven', horse:1, min:5}, {n:'Adulto', horse:2, min:14}]},
   ciervo:   {n:'Ciervo', d:'El animal más majestuoso de la granja.', p:180, max:1, st:[{n:'Ciervo', hunt:'Deer'}]},
 };
 const BUSH = n => [3,2,1].map(i => img(`assets/bush/${n}${/^(Fern1|Bush_simple1)$/.test(n) ? '_' : ''}${i}.png`));
@@ -135,12 +134,13 @@ const UPS = {
   cerco:    {n:'Corral con cerco', p:70, d:'Un corral para los animales grandes.'},
   gallinero:{n:'Gallinero', p:90, d:'Permite comprar pollitos.'},
   estanque: {n:'Estanque', p:120},
-  establo:  {n:'Establo', p:150, d:'Permite comprar caballos.'},
+  establo:  {n:'Establo', p:150, d:'Para el futuro caballo.'},
   granero:  {n:'Granero', p:250, d:'Permite comprar terneros.'},
   casa:     {n:'Casita de campo', p:300},
   molino:   {n:'Molino', p:350, d:'Con aspas que giran.'},
 };
 G.own.cucha = true;
+G.animals = G.animals.filter(a => ANIMALS[a.kind]); save();
 
 /* ---------- arte propio: terreno y construcciones ---------- */
 const WOOD = {o:'#3b2418', d:'#6e3d22', m:'#8f5530', l:'#b0703f'}, ROOF = {o:'#26314a', d:'#3b4a68', m:'#4d5f84', l:'#6a7fa8'};
@@ -407,6 +407,6 @@ window.farmTeaser = function(){
     <div class="grow"><b>La granja</b><div class="small muted">${isNight() ? 'Todos duermen 💤' : `${esc(c0.name || 'Tu gatito')}${G.animals.length > 1 ? ` y ${G.animals.length-1} más` : ''} te esperan`}</div></div>${gem(S.gems[S.me]||0)}</div>`;
 };
 const _hoy = VIEWS.hoy; VIEWS.hoy = function(){ _hoy(); paintPreviews(); };
-const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (licencia CraftPix, no redistribuibles); caballos "[LPC] Horses" de bluecarrot16 (CC-BY 3.0 / GPL); gato, árboles, terreno y edificios hechos para KetoDuo. Ver CREDITS.md.</div>`; };
+const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (licencia CraftPix, no redistribuibles); gato, árboles, terreno y edificios hechos para KetoDuo. Ver CREDITS.md.</div>`; };
 render();
 })();
