@@ -10,6 +10,13 @@
 - Meal prep: preparaciones que se repiten en la semana y cuáles comparten los dos.
 - Calendario del mes con días cumplidos de cada uno y función misteriosa (receta sorpresa al volver 2 días).
 
+## ✅ v3 · La granja
+- Granja pixel art compartida: arranca pelada, con un refugio chico, un balde y un montoncito de pasto, y una potrilla (Canela).
+- Los caballos crecen con los días cumplidos de cualquiera de los dos: potrillo → joven (5 días) → adulto (14).
+- De día andan sueltos, pastan y van al bebedero y al comedero; de noche (20 a 7 h) duermen en el establo con Z Z Z.
+- El bebedero se llena con el agua que toman y el comedero con las comidas que tildan.
+- Mercado con gemas: 4 caballos más (tordillo, moro, bayo, overo), 3 niveles de agua, comida y establo, diversión (pelota, salto, picadero) y decoración (flores, árboles, cerco, gallinas, laguna, farol, veleta).
+
 ## 🔴 Próximo
 1. **Sincronizar los dos celulares** (Supabase gratis). Necesario para que el duelo y las misiones de equipo sean en tiempo real.
 2. Avisos con la app cerrada (web push en iPhone 16.4+ con la app agregada a inicio; requiere el mismo servidor).

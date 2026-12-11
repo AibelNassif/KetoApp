@@ -131,7 +131,7 @@ VIEWS.hoy = function(){
   });
   const p = P(k);
   if (p.trigger) v.insertAdjacentHTML('beforeend', `<div class="card"><h3>🧠 Tu tip</h3><div class="small">${esc(TIPS[p.trigger]||'')}</div></div>`);
-  v.insertAdjacentHTML('beforeend', mystery(k));
+  if (window.farmTeaser) v.insertAdjacentHTML('beforeend', farmTeaser(k));
 };
 window.setFeel = (ml, n) => { const l = L(S.me, viewDate); (l.feel ||= {})[ml] = n; save(); render(); };
 const _cheer = cheer;
