@@ -15,8 +15,7 @@ const COATS = {castano:{n:'Castaño', f:'brown'}, blanco:{n:'Blanco', f:'white'}
 const OLDC = {alazan:'castano', tordillo:'blanco', overo:'gris'};
 S.farm.horses.forEach(h => { if (OLDC[h.coat]) h.coat = OLDC[h.coat]; if (!COATS[h.coat]) h.coat = 'castano'; }); save();
 const NAMES = ['Luna','Tormenta','Pampa','Bombón','Estrella','Trueno','Mora','Chispa'];
-// cut = fracción de filas/columnas del tronco y cuello que se quitan: el potrillo queda flaco, de patas largas y cabeza grande
-const STAGES = [{n:'Potrillo', min:0, cut:.5}, {n:'Joven', min:5, cut:.25}, {n:'Adulto', min:14, cut:0}];
+const STAGES = [{n:'Potrillo', min:0}, {n:'Joven', min:5}, {n:'Adulto', min:14}];
 const careCache = {};
 function careDays(h){
   const key = h.id + todayISO(); if (careCache[key] != null) return careCache[key];
@@ -32,23 +31,36 @@ const ROWS = {walk:{N:4,W:5,S:6,E:7}, eat:{N:9,W:10,S:11,E:12}, idle:8}, IDLE_CO
 const BAND = {W:{r:[52,70], c:[56,68]}, E:{r:[52,70], c:[59,71]}, N:{r:[55,80], c:[60,68]}, S:{r:[52,74], c:[60,68]}};
 const FOOT = {N:108, W:95, S:96, E:95};
 function cell(im, r, c){ const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.getContext('2d').drawImage(im, c*128, r*128, 128, 128, 0, 0, 128, 128); return cv; }
-function shrink(src, dir, cut){
-  if (!cut) return src;
-  const b = BAND[dir], every = Math.round(1/cut), d = src.getContext('2d').getImageData(0,0,128,128).data;
-  const kr = [], kc = [];
-  for (let y=0; y<128; y++) if (!(y>=b.r[0] && y<=b.r[1] && (y-b.r[0])%every===0)) kr.push(y);
-  for (let x=0; x<128; x++) if (!(x>=b.c[0] && x<=b.c[1] && (x-b.c[0])%every===0)) kc.push(x);
+// Transforma el sprite por edad sin perder nitidez: duplica o quita filas/columnas enteras.
+// adulto: tronco más alto (más robusto); joven: algo más ancho y más corto; potrillo: más chico y de cuerpo corto, sin afinar la panza.
+const SHAPE = [
+  {all:6, cols:{every:3, mode:'cut'}},                    // potrillo
+  {all:11, cols:{every:4, mode:'cut'}},                    // joven
+  {rows:{every:4, mode:'dup'}},                            // adulto
+];
+function shrink(src, dir, si){
+  const sh = SHAPE[si], b = BAND[dir], d = src.getContext('2d').getImageData(0,0,128,128).data;
+  const pick = (n, band, op) => { const out = [];
+    for (let i=0; i<n; i++){ const inB = op && i>=band[0] && i<=band[1] && (i-band[0]) % op.every === 0;
+      if (sh.all && i % sh.all === 3) continue;
+      if (inB && op.mode === 'cut') continue;
+      out.push(i); if (inB && op.mode === 'dup') out.push(i); }
+    return out; };
+  const kr = pick(128, b.r, sh.rows), kc = pick(128, b.c, sh.cols);
   const out = document.createElement('canvas'); out.width = out.height = 128; const oc = out.getContext('2d'), od = oc.createImageData(128,128);
-  const oy = 128 - kr.length, ox = (128 - kc.length) >> 1;
-  kr.forEach((sy,iy) => kc.forEach((sx,ix) => { const si = (sy*128+sx)*4, di = ((oy+iy)*128 + ox+ix)*4;
-    od.data[di] = d[si]; od.data[di+1] = d[si+1]; od.data[di+2] = d[si+2]; od.data[di+3] = d[si+3]; }));
+  // anclar las patas: la fila FOOT del original tiene que quedar en FOOT
+  const footIdx = kr.lastIndexOf(kr.filter(y => y <= FOOT[dir]).pop()); const shift = FOOT[dir] - footIdx;
+  const ox = (128 - kc.length) >> 1;
+  kr.forEach((sy,iy) => { const ty = iy + shift; if (ty < 0 || ty > 127) return;
+    kc.forEach((sx,ix) => { const tx = ox + ix; if (tx < 0 || tx > 127) return; const si2 = (sy*128+sx)*4, di = (ty*128 + tx)*4;
+      od.data[di] = d[si2]; od.data[di+1] = d[si2+1]; od.data[di+2] = d[si2+2]; od.data[di+3] = d[si2+3]; }); });
   oc.putImageData(od, 0, 0); return out;
 }
 const FR = {};
 function frames(coat, si){
   const key = coat + si; if (FR[key]) return FR[key];
   const im = IMG[coat]; if (!im || !im.complete || !im.naturalWidth) return null;
-  const cut = STAGES[si].cut, f = {walk:{}, eat:{}, idle:{}};
+  const cut = si, f = {walk:{}, eat:{}, idle:{}};
   ['N','W','S','E'].forEach(d => {
     f.walk[d] = [0,1,2,3].map(c => shrink(cell(im, ROWS.walk[d], c), d, cut));
     f.eat[d]  = [0,1,2,3].map(c => shrink(cell(im, ROWS.eat[d], c), d, cut));
