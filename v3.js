@@ -228,12 +228,41 @@ window.buyItem = function(id, level){
   const it = Object.values(MARKET).flat().find(x => x.id === id); const p = level ? it.lv[level].p : it.p;
   if (!pay(p)) return; S.farm.own[id] = level || true; save(); bg = null; confetti();
   toast(`✨ ${level ? it.lv[level].n : it.n} en la granja`); render(); };
+/* adopción: elegir pelaje y nombre (ventana propia, sin prompt del navegador) */
+let adoptSel = 'castano';
+window.adoptSheet = function(mode, coat){
+  const first = mode === 'first', n = S.farm.horses.length, p = first ? 0 : HORSE_PRICES[n];
+  adoptSel = coat || S.farm.horses[0]?.coat || 'castano';
+  const def = first ? '' : NAMES[(n-1) % NAMES.length];
+  $('#sheetPan').innerHTML = `<h2 style="margin:4px 0 2px">${first ? 'Elegí tu primer caballo' : '¡Llega un potrillo nuevo!'}</h2>
+    <div class="small muted">${first ? 'Llega como potrillo y crece con los días que cumplan.' : `${COATS[adoptSel].n} · ${p} 💎`}</div>
+    ${first ? `<div class="adopt">${Object.entries(COATS).map(([k,c]) => `<button class="ad ${k===adoptSel?'on':''}" data-k="${k}" onclick="adoptPick('${k}')"><canvas class="px" width="96" height="72" data-coat="${k}" data-stage="0"></canvas><span>${c.n}</span></button>`).join('')}</div>`
+      : `<div style="text-align:center;margin:8px 0"><canvas class="px" width="96" height="72" data-coat="${adoptSel}" data-stage="0" style="width:192px;height:144px"></canvas></div>`}
+    <label class="small muted" for="adName">¿Cómo se va a llamar?</label>
+    <input type="text" id="adName" maxlength="14" placeholder="${esc(def || 'Canela')}" value="${esc(first ? (S.farm.horses[0]?.name || '') : '')}" style="margin-top:4px">
+    <div class="row" style="gap:8px;margin-top:12px">${first ? '' : '<button class="btn grow" onclick="closeSheet()">Cancelar</button>'}
+    <button class="btn pri grow" onclick="adoptGo('${mode}')">${first ? 'Adoptar' : `Adoptar por ${p} 💎`}</button></div>`;
+  $('#sheet').classList.add('show'); paintMinis();
+};
+window.adoptPick = k => { adoptSel = k; document.querySelectorAll('.ad').forEach(b => b.classList.toggle('on', b.dataset.k === k)); };
+window.adoptGo = function(mode){
+  const n = S.farm.horses.length, name = ($('#adName').value.trim() || $('#adName').placeholder).slice(0,14);
+  if (mode === 'first'){ const h = S.farm.horses[0]; h.coat = adoptSel; h.name = name; S.farm.chosen = true; }
+  else { const p = HORSE_PRICES[n]; if (p == null || !pay(p)) return; S.farm.horses.push({id: uid(), name, coat: adoptSel, born: todayISO()}); }
+  save(); closeSheet(); confetti(); toast(mode === 'first' ? `🐴 ¡Bienvenida/o, ${name}!` : `🐴 ¡Llegó ${name}!`); render();
+};
 window.buyHorse = function(coat){
-  const n = S.farm.horses.length, p = HORSE_PRICES[n]; if (p == null) return;
-  if (!pay(p)) return;
-  const name = (prompt(`¿Cómo se va a llamar tu caballo ${COATS[coat].n.toLowerCase()}?`, NAMES[(n-1) % NAMES.length]) || NAMES[(n-1) % NAMES.length]).trim().slice(0,14);
-  S.farm.horses.push({id: uid(), name, coat, born: todayISO()}); save(); confetti(); toast(`🐴 ¡Llegó ${name}!`); render(); };
-window.renameHorse = function(id){ const h = S.farm.horses.find(x => x.id === id); const v = prompt('Nuevo nombre:', h.name); if (v && v.trim()){ h.name = v.trim().slice(0,14); save(); render(); } };
+  const p = HORSE_PRICES[S.farm.horses.length]; if (p == null) return;
+  if ((S.gems[S.me]||0) < p) return toast(`Te faltan ${p-(S.gems[S.me]||0)} 💎`);
+  adoptSheet('buy', coat);
+};
+window.renameHorse = function(id){
+  const h = S.farm.horses.find(x => x.id === id);
+  $('#sheetPan').innerHTML = `<h2 style="margin:4px 0 8px">Cambiar nombre</h2><input type="text" id="rnName" maxlength="14" value="${esc(h.name)}">
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn grow" onclick="closeSheet()">Cancelar</button><button class="btn pri grow" onclick="rnGo('${id}')">Guardar</button></div>`;
+  $('#sheet').classList.add('show'); setTimeout(() => $('#rnName').select(), 50);
+};
+window.rnGo = id => { const v = $('#rnName').value.trim(); if (v){ S.farm.horses.find(x => x.id === id).name = v.slice(0,14); save(); } closeSheet(); render(); };
 
 function marketView(){
   const cats = ['Caballos', ...Object.keys(MARKET)];
@@ -281,6 +310,7 @@ VIEWS.granja = function(){
   h += `</div><div class="row" style="justify-content:space-around;margin-top:10px;text-align:center">${STAGES.map((st,i)=>`<div><canvas class="px" width="96" height="72" data-coat="${hs[0].coat}" data-stage="${i}" style="width:84px;height:63px"></canvas><div class="small muted">${st.n}</div></div>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Cada día que alguno de los dos cumple (≥70%), los caballos crecen un día: potrillo → joven a los 5 días → adulto a los 14.</div></div>`;
   $('#view').innerHTML = h; paintMinis(); startFarm();
+  if (!S.farm.chosen && !$('#sheet').classList.contains('show')) setTimeout(() => adoptSheet('first'), 400);
 };
 function paintMinis(){
   document.querySelectorAll('canvas.px').forEach(cv => { const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0,0,cv.width,cv.height);
