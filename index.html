@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>KetoDuo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="KetoDuo">
+<style>
+:root{
+  --bg:#14110f;--bg2:#1d1916;--card:#241f1b;--line:#3a322b;--ink:#f4ece2;--mute:#a89a8a;
+  --carn:#e0603f;--veg:#7fb56a;--gold:#f2b544;--blue:#6fb3d9;--bad:#e5484d;
+  --r:18px;--safe:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{margin:0;font-weight:750;letter-spacing:-.01em}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 14px calc(92px + var(--safe))}
+header.top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);padding:max(12px,env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;font-size:20px;flex:1}
+.brand small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.who{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.who button{border:0;background:none;padding:6px 12px;border-radius:999px;font-weight:650;color:var(--mute)}
+.who button.on.carn{background:var(--carn);color:#1a0d08}
+.who button.on.veg{background:var(--veg);color:#0f1a0b}
+.who button.on.both{background:var(--gold);color:#1d1404}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(20,17,15,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safe))}
+nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav.tabs button{border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;border-radius:12px}
+nav.tabs button b{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--ink);background:var(--bg2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.card h3{font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.muted{color:var(--mute)}.small{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--mute)}
+.pill.carn{color:var(--carn);border-color:#5a2a1c}.pill.veg{color:var(--veg);border-color:#2f4a26}.pill.gold{color:var(--gold);border-color:#5b4416}
+.btn{border:1px solid var(--line);background:var(--bg2);padding:9px 14px;border-radius:12px;font-weight:650}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1404}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.btn.ghost{background:none}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;width:100%}
+.hero{border-radius:24px;padding:16px;margin-top:6px;background:radial-gradient(120% 140% at 0% 0%,#3a2617 0%,#241f1b 55%);border:1px solid var(--line)}
+.hero.veg{background:radial-gradient(120% 140% at 0% 0%,#223620 0%,#241f1b 55%)}
+.hero .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.ring{--p:0;width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--c,var(--gold)) calc(var(--p)*1%),#3a322b 0);display:grid;place-items:center;flex:none}
+.ring i{width:58px;height:58px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px}
+.bar{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+.meal{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.meal:first-of-type{border-top:0}
+.chk{width:28px;height:28px;border-radius:9px;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;font-weight:900;margin-top:2px}
+.chk.on{background:var(--gold);border-color:var(--gold);color:#1d1404}
+.carnT .chk.on{background:var(--carn);border-color:var(--carn)}
+.vegT .chk.on{background:var(--veg);border-color:var(--veg)}
+.meal .lbl{font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--mute)}
+.meal.done .txt{opacity:.55;text-decoration:line-through}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--gold)}
+.habits{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.habit{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);text-align:left}
+.habit.on{border-color:var(--gold);background:#2e2414}
+.habit b{font-size:20px}
+.habit span{font-size:13px;font-weight:600;line-height:1.2}
+.water{display:flex;gap:5px;flex-wrap:wrap}
+.water button{width:30px;height:38px;border-radius:6px 6px 10px 10px;border:2px solid #2e4a5a;background:none}
+.water button.on{background:var(--blue);border-color:var(--blue)}
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:7px 12px;font-weight:650;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{background:var(--bg2);border-radius:12px;padding:10px;font-size:13px}
+.mini .lbl{font-size:10px;letter-spacing:.08em;font-weight:800;color:var(--mute);margin-bottom:3px}
+.list .it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.list .it.done .grow{opacity:.45;text-decoration:line-through}
+.x{border:0;background:none;color:var(--mute);font-size:18px;padding:2px 6px}
+.ach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;font-size:12px}
+.badge b{display:block;font-size:28px;filter:grayscale(1);opacity:.35}
+.badge.got{border-color:var(--gold);background:#2b2214}
+.badge.got b{filter:none;opacity:1}
+.badge small{display:block;color:var(--mute);font-size:10.5px;margin-top:2px}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe));transform:translateX(-50%) translateY(20px);background:var(--gold);color:#1d1404;font-weight:750;padding:10px 16px;border-radius:14px;opacity:0;transition:.3s;z-index:30;max-width:90vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+.sheet.show{display:flex}
+.sheet .pan{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;padding:16px 16px calc(20px + var(--safe));border-top:1px solid var(--line)}
+.sheet pre{white-space:pre-wrap;font:inherit;margin:0}
+.banner{border-radius:14px;padding:10px 12px;background:#33240f;border:1px solid #5b4416;color:#f4d9a3;font-size:13px;margin:10px 0}
+.exp-soon{color:var(--gold)}.exp-bad{color:var(--bad)}
+.lvl{font-size:12px;font-weight:800;color:var(--gold)}
+svg.chart{width:100%;height:150px}
+details summary{cursor:pointer;font-weight:650;padding:4px 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+.fab{position:fixed;right:18px;bottom:calc(88px + var(--safe));z-index:9}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
+@media(min-width:600px){.app{padding-top:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">KetoDuo<small id="sub">—</small></div>
+    <div class="who" id="who"></div>
+  </header>
+  <main id="view"></main>
+</div>
+<nav class="tabs"><div class="in" id="tabs"></div></nav>
+<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div class="pan" id="sheetPan"></div></div>
+<canvas class="confetti" id="conf"></canvas>
+
+<script src="data.js" onerror="void 0"></script>
+<script>
+/* ===== base ===== */
+// El plan (PDFs de la nutri) no se publica en el repo: se carga una vez desde el archivo plan-keto.json y queda guardado en el celu.
+if (!window.KETO_DATA){ try{ window.KETO_DATA = JSON.parse(localStorage.getItem('ketoduo_plan')||'null'); }catch(e){} }
+if (!window.KETO_DATA){
+  document.body.innerHTML = `<div style="max-width:420px;margin:18vh auto;padding:24px;text-align:center;font-family:system-ui;color:#f4ece2">
+    <div style="font-size:64px">🐻🐼</div><h2>KetoDuo</h2><p style="color:#a89a8a">Cargá el archivo del plan (<b>plan-keto.json</b>) una sola vez. Queda guardado en este celu.</p>
+    <label style="display:inline-block;background:#f2b544;color:#1d1404;font-weight:700;padding:12px 18px;border-radius:14px">📂 Elegir archivo<input type="file" accept=".json,application/json,text/plain" hidden onchange="this.files[0].text().then(t=>{t=t.replace(/^\s*window\.KETO_DATA\s*=\s*/,'').replace(/;\s*$/,'');JSON.parse(t);localStorage.setItem('ketoduo_plan',t);location.reload()}).catch(()=>alert('Archivo inválido'))"></label></div>`;
+  throw new Error('sin plan');
+}
+const D = window.KETO_DATA;
+const MEALS = ['DESAYUNO','ALMUERZO','MERIENDA','MERIENDA/CENA','CENA'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays = (iso, n) => { const d = new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return todayISO(d); };
+const diffDays = (a, b) => Math.round((new Date(a+'T12:00:00') - new Date(b+'T12:00:00'))/864e5);
+const fmtDate = iso => new Date(iso+'T12:00:00').toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'});
+const uid = () => Math.random().toString(36).slice(2,9);
+
+const HABITS = [
+  {id:'agua_e', ico:'🧂', t:'Electrolitos 500cc', xp:8},
+  {id:'chia', ico:'🌱', t:'Licuado de chía', xp:6},
+  {id:'medit', ico:'🧘', t:'Meditación del día', xp:6},
+  {id:'ejer', ico:'🏃', t:'Ejercicio del día', xp:8},
+  {id:'mindful', ico:'🍽️', t:'Comer consciente', xp:4},
+  {id:'mg', ico:'🌙', t:'Magnesio (noche)', xp:4},
+];
+const WATER_GOAL = 12; // vasos de 250 ml = 3 L (indicado en la guía)
+
+const DEF = {
+  v:1,
+  profiles:{
+    a:{name:'Aibel', diet:'carn', stage:1, start:todayISO(), emoji:'🐻'},
+    b:{name:'Brenda', diet:'veg', stage:1, start:todayISO(), emoji:'🐼'}
+  },
+  me:'a', tab:'hoy',
+  log:{}, weights:{a:[],b:[]}, overrides:{},
+  shop:{checked:{}, custom:[], src:{}},
+  fridge:[],
+  rem:[{id:'r1',t:'Electrolitos',h:'10:00',on:true},{id:'r2',t:'Licuado de chía',h:'08:30',on:true},{id:'r3',t:'Agua',h:'12:00',on:true},{id:'r4',t:'Agua',h:'16:00',on:true},{id:'r5',t:'Magnesio',h:'22:00',on:true},{id:'r6',t:'Día de compras (meal prep)',h:'10:00',on:false,dow:6}],
+  seenAch:{a:{},b:{}},
+  fast:{a:null,b:null}
+};
+let S;
+try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('ketoduo')||'{}')); } catch(e){ S = structuredClone(DEF); }
+const save = () => { try{ localStorage.setItem('ketoduo', JSON.stringify(S)); }catch(e){} };
+
+/* ===== data helpers ===== */
+const P = k => S.profiles[k];
+const other = k => k==='a' ? 'b' : 'a';
+function dayOf(k, iso = todayISO()){ return diffDays(iso, P(k).start) + 1; }
+function menuSrc(diet, stage){
+  const m = D.menus[diet]?.[stage];
+  if (m && Object.keys(m).length) return {m, fallback:false};
+  const alt = diet==='carn' ? 'veg' : 'carn';
+  return {m: D.menus[alt]?.[stage] || {}, fallback:alt};
+}
+function mealsFor(k, stage, day){
+  const p = P(k); const {m, fallback} = menuSrc(p.diet, stage);
+  const d = m[day] || m[String(day)] || {m:{}, i:'', e:''};
+  const out = {};
+  MEALS.forEach(ml => {
+    const ov = S.overrides[`${k}|${stage}|${day}|${ml}`];
+    if (ov !== undefined) out[ml] = ov; else if (d.m[ml]) out[ml] = d.m[ml];
+  });
+  return {meals: out, info: d.i, ej: d.e, fallback};
+}
+function L(k, iso = todayISO()){
+  const key = k+'|'+iso;
+  if (!S.log[key]) S.log[key] = {meals:{}, water:0, h:{}};
+  return S.log[key];
+}
+function peekL(k, iso){ return S.log[k+'|'+iso]; }
+
+/* scoring */
+function dayScore(k, iso){
+  const l = peekL(k, iso); if (!l) return {xp:0, pct:0, full:false};
+  const day = diffDays(iso, P(k).start) + 1;
+  const ms = Object.keys(mealsFor(k, P(k).stage, Math.min(Math.max(day,1),14)).meals);
+  const mealN = ms.length || 4;
+  const mealsDone = ms.filter(m => l.meals[m]).length;
+  let xp = mealsDone*10 + Math.min(l.water, WATER_GOAL)*1.5 + (l.water>=WATER_GOAL?10:0);
+  HABITS.forEach(h => { if (l.h[h.id]) xp += h.xp; });
+  xp += Math.min(l.cheers||0,3)*5 + (l.h.fast?15:0);
+  const parts = mealsDone/mealN*0.55 + Math.min(l.water/WATER_GOAL,1)*0.2 + (['agua_e','chia','medit'].filter(h=>l.h[h]).length/3)*0.25;
+  const full = mealsDone===mealN && l.water>=WATER_GOAL*0.75 && l.h.agua_e;
+  if (full) xp += 25;
+  return {xp:Math.round(xp), pct:Math.round(parts*100), full, mealsDone, mealN};
+}
+function allDates(k){ return Object.keys(S.log).filter(x=>x.startsWith(k+'|')).map(x=>x.slice(2)).sort(); }
+function stats(k){
+  const dates = allDates(k); let xp = 0, fullDays = 0, team = 0, waterDays = 0, chia = 0, best = 0, run = 0;
+  dates.forEach(iso => { const s = dayScore(k, iso); xp += s.xp; if (s.full) fullDays++; const l = peekL(k, iso);
+    if (l.water>=WATER_GOAL) waterDays++; if (l.h.chia) chia++;
+    if (s.full && dayScore(other(k), iso).full){ team++; xp += 20; } });
+  // streak: consecutive days ending today/yesterday with pct>=70
+  let streak = 0; let d = todayISO();
+  if (!(dayScore(k,d).pct>=70)) d = addDays(d,-1);
+  while (dayScore(k,d).pct>=70){ streak++; d = addDays(d,-1); }
+  // best streak
+  if (dates.length){ let cur = dates[0]; const end = todayISO();
+    while (cur <= end){ if (dayScore(k,cur).pct>=70){ run++; best=Math.max(best,run);} else run=0; cur = addDays(cur,1); } }
+  const w = S.weights[k]||[]; const lost = w.length>1 ? +(w[0].kg - w[w.length-1].kg).toFixed(1) : 0;
+  xp += w.length*5 + S.fridge.filter(f=>f.by===k).length*2;
+  const lvl = Math.floor(Math.sqrt(xp/60))+1; const lo = (lvl-1)**2*60, hi = lvl**2*60;
+  return {xp, lvl, lvlPct: Math.round((xp-lo)/(hi-lo)*100), toNext: hi-xp, streak, best, fullDays, team, waterDays, chia, lost, weighIns:w.length, stage:P(k).stage};
+}
+const TITLES = ['Novato del ayuno','Aprendiz cetogénico','Quemagrasa','Guardián de la palta','Maestro del bulletproof','Señor de la cetosis','Leyenda keto'];
+const ACH = [
+  {id:'d1', i:'🌅', t:'Primer día', d:'Completar un día', f:s=>s.fullDays>=1},
+  {id:'s3', i:'🔥', t:'Racha 3', d:'3 días seguidos ≥70%', f:s=>s.best>=3},
+  {id:'s7', i:'🚀', t:'Semana keto', d:'7 días seguidos', f:s=>s.best>=7},
+  {id:'s14', i:'🏆', t:'Desafío 14', d:'14 días seguidos', f:s=>s.best>=14},
+  {id:'flu', i:'🛡️', t:'Keto flu superada', d:'5 días completos', f:s=>s.fullDays>=5},
+  {id:'h2o', i:'💧', t:'Camello', d:'7 días con 3 L', f:s=>s.waterDays>=7},
+  {id:'chia', i:'🌱', t:'Chía power', d:'Chía 10 veces', f:s=>s.chia>=10},
+  {id:'team1', i:'🤝', t:'Equipo', d:'Los dos completan el mismo día', f:s=>s.team>=1},
+  {id:'team7', i:'💞', t:'Dúo imparable', d:'7 días en equipo', f:s=>s.team>=7},
+  {id:'w1', i:'⚖️', t:'Primer pesaje', d:'Registrar peso', f:s=>s.weighIns>=1},
+  {id:'w2', i:'📉', t:'-2 kg', d:'Bajar 2 kg', f:s=>s.lost>=2},
+  {id:'w5', i:'🎯', t:'-5 kg', d:'Bajar 5 kg', f:s=>s.lost>=5},
+  {id:'e2', i:'2️⃣', t:'Etapa 2', d:'Llegar a etapa 2', f:s=>s.stage>=2},
+  {id:'e4', i:'4️⃣', t:'Etapa 4', d:'Llegar a etapa 4', f:s=>s.stage>=4},
+  {id:'e6', i:'👑', t:'Etapa 6', d:'Llegar a la última etapa', f:s=>s.stage>=6},
+  {id:'l5', i:'⭐', t:'Nivel 5', d:'Alcanzar nivel 5', f:s=>s.lvl>=5},
+];
+function checkAch(k){
+  const s = stats(k); const seen = S.seenAch[k] || (S.seenAch[k] = {});
+  ACH.forEach(a => { if (a.f(s) && !seen[a.id]){ seen[a.id] = todayISO(); toast(`${a.i} Logro: ${a.t}!`); confetti(); } });
+  save();
+}
+
+/* ===== recipes ===== */
+const NON_VEG = /pollo|carne|jam[oó]n|at[uú]n|merluza|pescado|cerdo|panceta|lomo|bife|costill|asado|salm[oó]n|bondiola|chorizo|molida|cuadril|peceto|pat[eé]/i;
+const RECIPES = D.recipes.filter(r => r.t.length>3 && !/^(recetas|otras recetas|d[ií]a \d+)$/i.test(r.t) && r.b.length>30)
+  .map((r,i) => ({...r, id:i, veg: !NON_VEG.test(r.t+' '+r.b)}));
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,' ');
+const STOP = new Set(['de','con','y','a','la','el','al','en','los','las','del','o','ver','receta']);
+function findRecipes(text){
+  const t = norm(text);
+  return RECIPES.filter(r => { const w = norm(r.t).split(/\s+/).filter(x=>x.length>2 && !STOP.has(x)).slice(0,3);
+    return w.length && w.every(x => t.includes(x.slice(0, Math.max(4, x.length-1)))); }).slice(0,3);
+}
+
+/* ===== UI shell ===== */
+const TABS = [['hoy','🔥','Hoy'],['plan','📅','Plan'],['compras','🛒','Compras'],['heladera','🧊','Heladera'],['logros','🏅','Logros'],['mas','☰','Más']];
+function renderShell(){
+  $('#tabs').innerHTML = TABS.map(([id,i,t]) => `<button class="${S.tab===id?'on':''}" onclick="go('${id}')"><b>${i}</b>${t}</button>`).join('');
+  $('#who').innerHTML = ['a','b'].map(k => `<button class="${S.me===k?'on '+P(k).diet:''}" onclick="setMe('${k}')">${esc(P(k).emoji)} ${esc(P(k).name)}</button>`).join('');
+  const p = P(S.me); const d = dayOf(S.me);
+  $('#sub').textContent = `Etapa ${p.stage} · Día ${Math.min(Math.max(d,1),14)} · ${p.diet==='veg'?'Vegetariano':'Carnívoro'}`;
+}
+function go(t){ S.tab = t; save(); render(); scrollTo(0,0); }
+function setMe(k){ S.me = k; save(); render(); }
+function render(){ renderShell(); (VIEWS[S.tab]||VIEWS.hoy)(); }
+
+/* ===== HOY ===== */
+let viewDate = todayISO();
+function shiftDay(n){ viewDate = addDays(viewDate, n); render(); }
+const VIEWS = {};
+VIEWS.hoy = function(){
+  const k = S.me, p = P(k); let day = dayOf(k, viewDate);
+  const before = day < 1, after = day > 14;
+  const dd = Math.min(Math.max(day,1),14);
+  const {meals, info, ej, fallback} = mealsFor(k, p.stage, dd);
+  const l = L(k, viewDate); const sc = dayScore(k, viewDate); const st = stats(k);
+  const o = other(k), so = dayScore(o, viewDate);
+  let h = `
+  <div class="hero ${p.diet}">
+    <div class="row">
+      <div class="ring" style="--p:${sc.pct};--c:var(--${p.diet})"><i>${sc.pct}%</i></div>
+      <div class="grow">
+        <div class="small muted">${viewDate===todayISO()?'Hoy':fmtDate(viewDate)} · Etapa ${p.stage}</div>
+        <div class="big">Día ${dd}<span class="muted" style="font-size:16px"> / 14</span></div>
+        <div class="row small" style="gap:6px;flex-wrap:wrap"><span class="pill gold">🔥 ${st.streak} racha</span><span class="pill">Nv ${st.lvl} · ${st.xp} XP</span></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px;gap:6px">
+      <button class="btn sm ghost" onclick="shiftDay(-1)">◀</button>
+      <button class="btn sm ghost grow" onclick="viewDate=todayISO();render()">${viewDate===todayISO()?'📍 Hoy':'Volver a hoy'}</button>
+      <button class="btn sm ghost" onclick="shiftDay(1)">▶</button>
+    </div>
+  </div>`;
+  h += mascotCard(k, sc) + duelCard();
+  if (before) h += `<div class="banner">Tu etapa ${p.stage} arranca el ${fmtDate(p.start)}. Te muestro el día 1 para que te prepares.</div>`;
+  if (after) h += `<div class="banner">¡Terminaste los 14 días de la etapa ${p.stage}! ${p.stage<6?`<button class="btn sm pri" onclick="nextStage('${k}')">Pasar a etapa ${p.stage+1}</button>`:'Llegaste a la última etapa 👑'}</div>`;
+  if (fallback) h += `<div class="banner">No hay PDF de etapa ${p.stage} ${p.diet==='carn'?'carnívora':'vegetariana'}: te muestro la versión ${fallback==='veg'?'vegetariana':'carnívora'}. Tocá ✏️ para adaptar cada comida.</div>`;
+  if (info) h += `<div class="card"><h3>💡 Importante hoy</h3><div class="small">${esc(info)}</div></div>`;
+  h += `<div class="card ${p.diet}T"><h3>🍽️ Comidas <span class="pill ${p.diet}" style="margin-left:auto">${sc.mealsDone}/${sc.mealN}</span></h3>`;
+  Object.entries(meals).forEach(([ml, txt]) => {
+    const on = !!l.meals[ml]; const rs = findRecipes(txt);
+    h += `<div class="meal ${on?'done':''}">
+      <button class="chk ${on?'on':''}" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
+      <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
+      <div class="txt">${esc(txt)}</div>
+      ${rs.length?`<div class="chips">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>`:''}
+      </div></div>`;
+  });
+  if (!Object.keys(meals).length) h += `<div class="muted small">Sin menú cargado para este día.</div>`;
+  h += `</div>`;
+  h += `<div class="card"><h3>💧 Agua <span class="small muted" style="margin-left:auto">${(l.water*0.25).toFixed(2).replace('.',',')} L / 3 L</span></h3>
+    <div class="water">${Array.from({length:WATER_GOAL},(_,i)=>`<button class="${i<l.water?'on':''}" onclick="setWater(${i+1})" aria-label="vaso ${i+1}"></button>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px">Cada vaso = 250 ml. Soda e infusiones sin azúcar también suman.</div></div>`;
+  h += `<div class="card"><h3>✅ Hábitos</h3><div class="habits">${HABITS.map(x=>`<button class="habit ${l.h[x.id]?'on':''}" onclick="toggleH('${x.id}')"><b>${x.ico}</b><span>${x.t}<br><small class="muted">+${x.xp} XP</small></span></button>`).join('')}</div>
+    ${ej?`<details style="margin-top:10px"><summary>🏃 Ejercicio de hoy</summary><div class="small muted">${esc(ej)}</div></details>`:''}</div>`;
+  h += fastCard(k);
+  h += `<div class="card"><h3>${esc(P(o).emoji)} ${esc(P(o).name)} hoy</h3>
+    <div class="row"><div class="grow"><div class="bar"><i style="width:${so.pct}%;background:var(--${P(o).diet})"></i></div></div><b>${so.pct}%</b></div>
+    <div class="small muted" style="margin-top:6px">${sc.full&&so.full?'🤝 ¡Día en equipo! +20 XP para cada uno':'Si los dos completan el día, ganan bonus de equipo.'}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="setMe('${o}')">Ver su día</button><button class="btn sm pri" onclick="cheer('${o}')">💪 Mandar aliento (+5 XP)</button></div></div>`;
+  $('#view').innerHTML = h;
+};
+function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; save(); if (l.meals[ml]) toast('+10 XP'); afterLog(); }
+function setWater(n){ const l = L(S.me, viewDate); l.water = l.water===n ? n-1 : n; save(); if (l.water===WATER_GOAL) toast('💧 ¡Meta de agua!'); afterLog(); }
+function toggleH(id){ const l = L(S.me, viewDate); l.h[id] = !l.h[id]; save(); afterLog(); }
+function afterLog(){ const sc = dayScore(S.me, viewDate); if (sc.full && !L(S.me, viewDate).celebrated){ L(S.me,viewDate).celebrated = true; save(); toast('🎉 ¡Día completo! +25 XP'); confetti(); } checkAch(S.me); render(); }
+function editMeal(k, st, d, ml){
+  const cur = mealsFor(k, st, d).meals[ml] || '';
+  const v = prompt(`Editar ${ml} (día ${d}). Dejá vacío para volver al original:`, cur);
+  if (v === null) return; const key = `${k}|${st}|${d}|${ml}`;
+  if (v.trim()==='') delete S.overrides[key]; else S.overrides[key] = v.trim();
+  save(); render();
+}
+function nextStage(k){ const p = P(k); if (p.stage>=6) return; p.stage++; p.start = todayISO(); save(); toast(`🚀 Etapa ${p.stage}!`); confetti(); checkAch(k); render(); }
+
+/* mascotas, duelo y ayuda */
+const MASCOT = {
+  carn:{name:'Oso grizzly', lines:[[0,'El oso recién se despierta de la hibernación… ¡a cazar el desayuno! 🐻'],[30,'El grizzly olfatea el progreso. Seguí sumando.'],[60,'¡Rugido keto! Ya pasaste la mitad del día.'],[90,'El oso está en modo quema-grasa total. 🔥'],[100,'Día completo: el grizzly se ganó su siesta. 🏆']]},
+  veg:{name:'Panda vegetariano', lines:[[0,'La panda estira las patitas y busca su primer bocado verde 🐼'],[30,'Mordisco a mordisco, la panda avanza.'],[60,'¡La panda va en racha! Más de la mitad del día.'],[90,'Panda zen: casi todo cumplido. 🌿'],[100,'Día completo: la panda rueda feliz. 🏆']]}
+};
+function mascotCard(k, sc){
+  const p = P(k), m = MASCOT[p.diet]; const line = m.lines.filter(x=>sc.pct>=x[0]).pop()[1];
+  return `<div class="card row" style="gap:12px"><div style="font-size:46px;line-height:1;${sc.pct>=100?'animation:bob 1s ease-in-out infinite':''}">${esc(p.emoji)}</div><div class="grow"><div class="lbl small muted" style="font-weight:800;letter-spacing:.06em">${m.name.toUpperCase()}</div><div>${line}</div></div></div>`;
+}
+function weekXP(k){ let t = 0; for (let i=0;i<7;i++){ const d = addDays(todayISO(), -i); const s = dayScore(k,d); t += s.xp; if (s.full && dayScore(other(k),d).full) t += 20; } return t; }
+function duelCard(){
+  const a = weekXP('a'), b = weekXP('b'), tot = Math.max(a+b,1);
+  const lead = a===b ? 'Empate 🤝' : (a>b?P('a'):P('b')).emoji+' '+(a>b?P('a'):P('b')).name+' gana la semana 👑';
+  return `<div class="card"><h3>⚔️ Duelo semanal <span class="small muted" style="margin-left:auto">últimos 7 días</span></h3>
+    <div class="row small"><b>${esc(P('a').emoji)} ${a}</b><div class="grow" style="display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--bg2)"><i style="width:${a/tot*100}%;background:var(--${P('a').diet})"></i><i style="width:${b/tot*100}%;background:var(--${P('b').diet})"></i></div><b>${b} ${esc(P('b').emoji)}</b></div>
+    <div class="small muted" style="margin-top:6px">${a+b?lead:'Arranca el duelo: cada comida, vaso y hábito suma.'} Los días que completan los dos suman +20 de equipo para cada uno.</div></div>`;
+}
+function cheer(k){ const l = L(k); l.cheers = (l.cheers||0) + 1; save();
+  toast(l.cheers<=3 ? `💪 Aliento enviado a ${P(k).name} (+5 XP)` : `💪 Aliento enviado (máx. 3 con XP por día)`); render(); }
+
+/* ayuno */
+function fastCard(k){
+  const f = S.fast[k];
+  if (!f) return `<div class="card"><h3>⏳ Ayuno intermitente</h3><div class="small muted">Opcional. Arrancá el contador cuando termines la última comida.</div>
+    <div class="row" style="margin-top:8px;gap:6px">${[12,14,16].map(n=>`<button class="btn sm" onclick="startFast('${k}',${n})">${n} h</button>`).join('')}</div></div>`;
+  const el = (Date.now()-f.t)/36e5; const pct = Math.min(el/f.goal*100,100);
+  return `<div class="card"><h3>⏳ Ayunando <span class="pill gold" style="margin-left:auto">${el.toFixed(1)} / ${f.goal} h</span></h3>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="small muted" style="margin-top:6px">${el<12?'Fase de bajada de insulina.':el<16?'Entrando en cetosis y autofagia.':'¡Meta cumplida! Escuchá tu cuerpo.'}</div>
+    <button class="btn sm" style="margin-top:8px" onclick="endFast('${k}')">Terminar ayuno</button></div>`;
+}
+function startFast(k, g){ S.fast[k] = {t:Date.now(), goal:g}; save(); render(); }
+function endFast(k){ const f = S.fast[k]; const h = (Date.now()-f.t)/36e5; S.fast[k] = null;
+  if (h >= f.goal){ const l = L(k); l.h.fast = true; toast(`⏳ Ayuno de ${h.toFixed(1)} h cumplido`); confetti(); }
+  save(); render(); }
+
+/* ===== PLAN ===== */
+let planStage = null, planDay = null;
+VIEWS.plan = function(){
+  const k = S.me; planStage ??= P(k).stage; planDay ??= Math.min(Math.max(dayOf(k),1),14);
+  let h = `<div class="seg">${[1,2,3,4,5,6].map(s=>`<button class="${planStage===s?'on':''}" onclick="planStage=${s};render()">Etapa ${s}</button>`).join('')}</div>
+  <div class="seg" style="margin-top:6px">${Array.from({length:14},(_,i)=>`<button class="${planDay===i+1?'on':''}" onclick="planDay=${i+1};render()">${i+1}</button>`).join('')}</div>`;
+  const A = mealsFor('a', planStage, planDay), B = mealsFor('b', planStage, planDay);
+  h += `<div class="card"><h3>Día ${planDay} · Etapa ${planStage}</h3>
+    <div class="two"><div class="pill ${P('a').diet}">${esc(P('a').emoji)} ${esc(P('a').name)}</div><div class="pill ${P('b').diet}">${esc(P('b').emoji)} ${esc(P('b').name)}</div></div>`;
+  MEALS.forEach(ml => { if (!A.meals[ml] && !B.meals[ml]) return;
+    h += `<div class="two" style="margin-top:8px">${[['a',A],['b',B]].map(([kk,X])=>`<div class="mini" onclick="editMeal('${kk}',${planStage},${planDay},'${ml}')"><div class="lbl">${ml}</div>${esc(X.meals[ml]||'—')}</div>`).join('')}</div>`; });
+  h += `<div class="small muted" style="margin-top:8px">Tocá una comida para editarla. ${A.fallback||B.fallback?'⚠️ Algún menú usa el PDF de la otra dieta porque falta el original.':''}</div></div>`;
+  const shared = Object.keys(A.meals).filter(ml => A.meals[ml] && B.meals[ml] && norm(A.meals[ml]).slice(0,25)===norm(B.meals[ml]).slice(0,25));
+  if (shared.length) h += `<div class="card"><h3>🧑‍🍳 Cocinan lo mismo</h3><div class="small">${shared.join(', ')}: pueden preparar una sola vez para los dos.</div></div>`;
+  h += `<div class="card"><h3>⚙️ Etapas</h3>${['a','b'].map(kk=>`<div class="row" style="margin:8px 0"><div class="grow"><b>${esc(P(kk).name)}</b><div class="small muted">Etapa ${P(kk).stage} desde ${fmtDate(P(kk).start)}</div></div>
+    <select style="width:auto" onchange="P('${kk}').stage=+this.value;save();render()">${[1,2,3,4,5,6].map(s=>`<option ${P(kk).stage===s?'selected':''}>${s}</option>`).join('')}</select>
+    <input type="date" style="width:auto" value="${P(kk).start}" onchange="P('${kk}').start=this.value;save();render()"></div>`).join('')}</div>`;
+  $('#view').innerHTML = h;
+};
+
+/* ===== COMPRAS ===== */
+let shopFor = 'both';
+function shopListFor(k){
+  const p = P(k); const lists = D.shop[p.diet]||{}; const ks = Object.keys(lists).map(Number);
+  if (!ks.length) return {secs:[], src:null};
+  const pick = ks.includes(p.stage) ? p.stage : ks.reduce((a,b)=>Math.abs(b-p.stage)<Math.abs(a-p.stage)?b:a);
+  return {secs: lists[pick], src: pick};
+}
+VIEWS.compras = function(){
+  const ks = shopFor==='both' ? ['a','b'] : [shopFor];
+  const merged = {}; const srcs = [];
+  ks.forEach(k => { const {secs, src} = shopListFor(k); if (src) srcs.push(`${P(k).name}: lista etapa ${src}${src!==P(k).stage?' (la más cercana)':''}`);
+    secs.forEach(s => { const n = s.n.replace(/í/g,'i'); (merged[n] ??= new Map());
+      s.it.forEach(it => { const key = norm(it).split(':')[0].trim().slice(0,18); if (!merged[n].has(key)) merged[n].set(key, {t:it, who:new Set([k])}); else merged[n].get(key).who.add(k); }); }); });
+  const custom = S.shop.custom.filter(c => shopFor==='both' || c.who===shopFor || c.who==='both');
+  let total = 0, done = 0;
+  let h = `<div class="seg"><button class="${shopFor==='both'?'on':''}" onclick="shopFor='both';render()">👫 Los dos</button>${['a','b'].map(k=>`<button class="${shopFor===k?'on':''}" onclick="shopFor='${k}';render()">${esc(P(k).emoji)} ${esc(P(k).name)}</button>`).join('')}</div>
+  <div class="card"><div class="row"><input type="text" id="newItem" placeholder="Agregar algo a la lista…" onkeydown="if(event.key==='Enter')addCustom()"><button class="btn pri" onclick="addCustom()">+</button></div>
+  <div class="small muted" style="margin-top:6px">${srcs.map(esc).join(' · ')}</div></div>`;
+  if (custom.length){ h += `<div class="card"><h3>📝 Extras</h3><div class="list">${custom.map(c=>{ total++; const on=S.shop.checked['c:'+c.id]; if(on)done++;
+    return `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" onclick="toggleShop('c:${c.id}','${esc(c.t)}')">${on?'✓':''}</button><div class="grow">${esc(c.t)}</div><button class="x" onclick="delCustom('${c.id}')">×</button></div>`;}).join('')}</div></div>`; }
+  Object.entries(merged).forEach(([sec, m]) => {
+    h += `<div class="card"><h3>${({Verduleria:'🥬',Carniceria:'🥩',Supermercado:'🛒',Dietetica:'🌰'})[sec]||'📦'} ${esc(sec)}</h3><div class="list">`;
+    m.forEach((v, key) => { total++; const id = 's:'+sec+':'+key; const on = S.shop.checked[id]; if (on) done++;
+      const tag = shopFor==='both' && v.who.size===1 ? `<span class="pill ${P([...v.who][0]).diet}">${esc(P([...v.who][0]).emoji)}</span>` : '';
+      h += `<div class="it ${on?'done':''}"><button class="chk ${on?'on':''}" onclick="toggleShop('${esc(id)}','${esc(v.t.replace(/'/g,''))}')">${on?'✓':''}</button><div class="grow">${esc(v.t)}</div>${tag}</div>`; });
+    h += `</div></div>`; });
+  h = `<div class="card"><div class="row"><div class="grow"><b>${done}/${total}</b> en el carrito<div class="bar" style="margin-top:6px"><i style="width:${total?done/total*100:0}%"></i></div></div><button class="btn sm" onclick="resetShop()">Nueva compra</button></div>
+    <div class="small muted" style="margin-top:6px">Lo que tildás se suma a la Heladera automáticamente.</div></div>` + h;
+  $('#view').innerHTML = h;
+};
+function addCustom(){ const v = $('#newItem').value.trim(); if (!v) return; S.shop.custom.push({id:uid(), t:v, who:shopFor}); save(); render(); }
+function delCustom(id){ S.shop.custom = S.shop.custom.filter(c=>c.id!==id); save(); render(); }
+function toggleShop(id, t){
+  S.shop.checked[id] = !S.shop.checked[id];
+  if (S.shop.checked[id]){ const name = t.split(':')[0].replace(/\(.*?\)/g,'').trim();
+    if (!S.fridge.some(f => norm(f.name)===norm(name))) S.fridge.push({id:uid(), name, qty:(t.split(':')[1]||'').trim(), exp:guessExp(name), by:S.me, added:todayISO()}); }
+  save(); render();
+}
+function resetShop(){ if (!confirm('¿Empezar una lista nueva? Se destildan todos los ítems.')) return; S.shop.checked = {}; save(); render(); }
+function guessExp(n){
+  const t = norm(n); const d = /pollo|pescado|merluza|picada|molida/.test(t)?2 : /carne|cerdo|costel|vaca|filet/.test(t)?3 : /lechuga|rucula|espinaca|menta|verdeo/.test(t)?5 :
+    /palta|tomate|zapallito|zucchini|pepino|brocoli|champ|hongo|frutilla|arandan/.test(t)?6 : /crema|ricota|queso crema|untable|yogur/.test(t)?10 : /jamon|queso|mozzarella|tybo|provoleta/.test(t)?14 :
+    /huevo/.test(t)?21 : /cebolla|repollo|pimiento|morron|berenjena|limon|jengibre|ajo|coliflor/.test(t)?14 : 0;
+  return d ? addDays(todayISO(), d) : '';
+}
+
+/* ===== HELADERA ===== */
+VIEWS.heladera = function(){
+  const items = [...S.fridge].sort((a,b)=>(a.exp||'9999').localeCompare(b.exp||'9999'));
+  const t = todayISO();
+  const soon = items.filter(i => i.exp && diffDays(i.exp, t) <= 2);
+  let h = `<div class="card"><h3>🧊 Heladera y alacena <span class="pill" style="margin-left:auto">${items.length}</span></h3>
+    <div class="row" style="gap:6px"><input type="text" id="fName" placeholder="Ej: Pollo 1 kg"><input type="date" id="fExp" style="width:150px"><button class="btn pri" onclick="addFridge()">+</button></div>
+    <div class="small muted" style="margin-top:6px">La fecha de vencimiento es estimada cuando viene de Compras: corregila si hace falta.</div></div>`;
+  if (soon.length) h += `<div class="banner">⚠️ Usar ya: ${soon.map(i=>esc(i.name)).join(', ')}. ${cookIdeas(soon)}</div>`;
+  h += `<div class="card"><div class="list">${items.map(i=>{ const dd = i.exp ? diffDays(i.exp,t) : null;
+    const cls = dd===null?'':dd<0?'exp-bad':dd<=2?'exp-soon':'';
+    return `<div class="it"><div class="grow"><b>${esc(i.name)}</b> <span class="small muted">${esc(i.qty||'')}</span>
+      <div class="small ${cls}">${dd===null?'Sin vencimiento':dd<0?`Venció hace ${-dd} d`:dd===0?'Vence hoy':`Vence en ${dd} d (${fmtDate(i.exp)})`}</div></div>
+      <button class="btn sm" onclick="useFridge('${i.id}')">Usé</button><button class="x" onclick="editExp('${i.id}')">📅</button></div>`; }).join('') || '<div class="muted small">Vacía. Tildá cosas en Compras o agregalas acá.</div>'}</div></div>`;
+  $('#view').innerHTML = h;
+};
+function cookIdeas(items){
+  const rs = RECIPES.filter(r => items.some(i => norm(r.t+' '+r.b).includes(norm(i.name).split(' ')[0]))).slice(0,3);
+  return rs.length ? 'Ideas: ' + rs.map(r=>`<a href="#" style="color:var(--gold)" onclick="openRecipe(${r.id});return false">${esc(r.t)}</a>`).join(', ') : '';
+}
+function addFridge(){ const n = $('#fName').value.trim(); if (!n) return; S.fridge.push({id:uid(), name:n, qty:'', exp:$('#fExp').value || guessExp(n), by:S.me, added:todayISO()}); save(); render(); }
+function useFridge(id){ S.fridge = S.fridge.filter(f=>f.id!==id); save(); render(); }
+function editExp(id){ const f = S.fridge.find(x=>x.id===id); const v = prompt('Vencimiento (AAAA-MM-DD):', f.exp||''); if (v===null) return; f.exp = v.trim(); save(); render(); }
+
+/* ===== LOGROS ===== */
+VIEWS.logros = function(){
+  let h = '';
+  ['a','b'].forEach(k => { const s = stats(k); const p = P(k);
+    h += `<div class="card"><div class="row"><div class="ring" style="--p:${s.lvlPct};--c:var(--${p.diet})"><i>${s.lvl}</i></div>
+      <div class="grow"><b>${esc(p.emoji)} ${esc(p.name)}</b><div class="lvl">${TITLES[Math.min(s.lvl-1,TITLES.length-1)]}</div>
+      <div class="small muted">${s.xp} XP · faltan ${s.toNext} para nivel ${s.lvl+1}</div></div></div>
+      <div class="row small" style="gap:6px;flex-wrap:wrap;margin-top:10px"><span class="pill gold">🔥 Racha ${s.streak}</span><span class="pill">Mejor ${s.best}</span><span class="pill">✅ ${s.fullDays} días completos</span><span class="pill">🤝 ${s.team}</span>${s.lost?`<span class="pill">📉 ${s.lost} kg</span>`:''}</div></div>`; });
+  h += `<div class="card"><h3>📅 Últimos 14 días</h3>${['a','b'].map(k=>`<div class="row small" style="margin:6px 0"><span style="width:60px">${esc(P(k).name)}</span>
+    <div class="grow" style="display:grid;grid-template-columns:repeat(14,1fr);gap:3px">${Array.from({length:14},(_,i)=>{const d=addDays(todayISO(),i-13);const p=dayScore(k,d).pct;
+    return `<i title="${d}: ${p}%" style="aspect-ratio:1;border-radius:4px;background:${p>=70?`var(--${P(k).diet})`:p>0?'#5a4a35':'var(--bg2)'};opacity:${p>=70?1:p>0?.8:1}"></i>`}).join('')}</div></div>`).join('')}</div>`;
+  h += `<div class="card"><h3>⚖️ Peso</h3><div class="row" style="gap:6px"><input type="number" step="0.1" id="kg" placeholder="kg de ${esc(P(S.me).name)}"><button class="btn pri" onclick="addWeight()">Guardar</button></div>${weightChart()}</div>`;
+  const s = stats(S.me);
+  h += `<div class="card"><h3>🏅 Logros de ${esc(P(S.me).name)} <span class="pill" style="margin-left:auto">${ACH.filter(a=>a.f(s)).length}/${ACH.length}</span></h3><div class="ach">${ACH.map(a=>`<div class="badge ${a.f(s)?'got':''}"><b>${a.i}</b>${a.t}<small>${a.d}</small></div>`).join('')}</div></div>`;
+  $('#view').innerHTML = h;
+};
+function addWeight(){ const v = parseFloat($('#kg').value); if (!v) return; const w = S.weights[S.me] ||= [];
+  const t = todayISO(); const ex = w.find(x=>x.d===t); if (ex) ex.kg = v; else w.push({d:t, kg:v}); w.sort((a,b)=>a.d.localeCompare(b.d)); save(); toast('⚖️ +5 XP'); checkAch(S.me); render(); }
+function weightChart(){
+  const series = ['a','b'].map(k => ({k, w:S.weights[k]||[]})).filter(s=>s.w.length);
+  if (!series.length) return `<div class="small muted" style="margin-top:8px">Pesate una vez por semana, mismo día y hora, en ayunas.</div>`;
+  const all = series.flatMap(s=>s.w); const dates = all.map(x=>x.d).sort(); const d0 = dates[0], d1 = dates[dates.length-1]; const span = Math.max(diffDays(d1,d0),1);
+  const kgs = all.map(x=>x.kg); const lo = Math.min(...kgs)-1, hi = Math.max(...kgs)+1;
+  const X = d => 10 + diffDays(d,d0)/span*300, Y = kg => 140 - (kg-lo)/(hi-lo)*125;
+  return `<svg class="chart" viewBox="0 0 320 150">${series.map(s=>`<polyline fill="none" stroke="var(--${P(s.k).diet})" stroke-width="2.5" points="${s.w.map(x=>X(x.d)+','+Y(x.kg)).join(' ')}"/>${s.w.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.kg)}" r="3.5" fill="var(--${P(s.k).diet})"/>`).join('')}<text x="${X(s.w[s.w.length-1].d)-4}" y="${Y(s.w[s.w.length-1].kg)-8}" fill="var(--ink)" font-size="11" text-anchor="end">${s.w[s.w.length-1].kg}</text>`).join('')}</svg>`;
+}
+
+/* ===== MÁS ===== */
+let moreTab = 'recetas', rq = '', rveg = false;
+VIEWS.mas = function(){
+  let h = `<div class="seg">${[['recetas','📖 Recetas'],['guia','📚 Guía'],['recor','⏰ Recordatorios'],['perfil','👤 Perfiles'],['datos','💾 Datos']].map(([id,t])=>`<button class="${moreTab===id?'on':''}" onclick="moreTab='${id}';render()">${t}</button>`).join('')}</div>`;
+  h += ({recetas:moreRecetas, guia:moreGuia, recor:moreRecor, perfil:morePerfil, datos:moreDatos})[moreTab]();
+  $('#view').innerHTML = h;
+  if (moreTab==='recetas'){ const i = $('#rq'); i.focus(); i.setSelectionRange(rq.length, rq.length); }
+};
+function moreRecetas(){
+  const q = norm(rq); const list = RECIPES.filter(r => (!rveg || r.veg) && (!q || norm(r.t+' '+r.b).includes(q)));
+  return `<div class="card"><input type="text" id="rq" placeholder="Buscar receta o ingrediente…" value="${esc(rq)}" oninput="rq=this.value;render()">
+    <label class="row small" style="margin-top:8px"><input type="checkbox" ${rveg?'checked':''} onchange="rveg=this.checked;render()"> Solo aptas vegetariana</label></div>
+    <div class="card"><div class="list">${list.map(r=>`<div class="it" onclick="openRecipe(${r.id})"><div class="grow"><b>${esc(r.t)}</b><div class="small muted">Etapa ${r.s.join(', ')}</div></div><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'🥑':'🥩'}</span></div>`).join('')||'<div class="muted">Nada encontrado.</div>'}</div></div>
+    <details class="card"><summary>🐣 Recetario de Pascuas (${D.pascuas.length} páginas)</summary>${D.pascuas.map(p=>`<pre class="small muted" style="white-space:pre-wrap;border-top:1px solid var(--line);padding-top:8px">${esc(p)}</pre>`).join('')}</details>`;
+}
+function openRecipe(id){ const r = RECIPES.find(x=>x.id===id);
+  $('#sheetPan').innerHTML = `<div class="row"><h2 class="grow">${esc(r.t)}</h2><button class="x" onclick="closeSheet()">✕</button></div>
+  <div class="row small" style="gap:6px;margin:8px 0"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">Etapa ${r.s.join(', ')}</span></div>
+  <pre>${esc(r.b)}</pre><button class="btn" style="margin-top:14px" onclick="addRecipeToShop(${r.id})">🛒 Agregar ingredientes a Extras</button>`;
+  $('#sheet').classList.add('show'); }
+function closeSheet(){ $('#sheet').classList.remove('show'); }
+function addRecipeToShop(id){ const r = RECIPES.find(x=>x.id===id);
+  const ings = r.b.split('\n').filter(l => l.length<60 && !/^\d+[\.\-]/.test(l) && !/^(ingredientes|preparaci)/i.test(l)).slice(0,12);
+  ings.forEach(t => S.shop.custom.push({id:uid(), t:t.replace(/^[•\-\s]+/,''), who:S.me})); save(); closeSheet(); toast(`🛒 ${ings.length} ítems agregados`); }
+
+const RESEARCH = [
+  ['🧂 Electrolitos y "keto flu"', 'Al bajar los carbohidratos, la insulina baja y los riñones eliminan más sodio y agua; con el sodio se van potasio y magnesio. Eso explica gran parte del dolor de cabeza, cansancio y calambres de los primeros días. La limonada electrolítica del plan (1 L de agua + jugo de 1 limón + 1 cdta de sal) apunta justo a eso. Referencias de divulgación keto hablan de 3.000–5.000 mg de sodio, 3.000–4.700 mg de potasio y 300–500 mg de magnesio por día; ajustalo con la nutricionista, sobre todo si hay presión alta o algún problema renal.'],
+  ['🌙 Magnesio: cuál conviene', 'Del PDF de la nutri: óxido y carbonato se absorben poco (el óxido ayuda con el estreñimiento; el carbonato se usa en antiácidos). Citrato: alta biodisponibilidad y ayuda con el estreñimiento. Glicinato: alta biodisponibilidad, relaja los músculos, mejora el sueño y la función de la insulina, y no es laxante. La guía del plan sugiere 400 mg a la noche para la constipación.'],
+  ['🥑 Keto vegetariana: lo que hay que cuidar', 'Sin carne ni pescado, conviene mirar con más atención la vitamina B12, el hierro, el zinc, el omega-3 de cadena larga (EPA/DHA) y la proteína. Huevos, quesos, tofu, frutos secos y semillas son la base. Chía y lino aportan omega-3 de origen vegetal (ALA) y el licuado de chía del plan ya los suma. Es buena idea pedirle a la nutri un control de B12 y hierro.'],
+  ['🥩 Keto carnívora: lo que hay que cuidar', 'Respetá las porciones (carnes hasta 200–250 g): el exceso de proteína no suma. Cumplí la verdura del plato (fibra y potasio) y las grasas indicadas, ni más ni menos, como dice la guía.'],
+  ['📈 Por qué funciona la gamificación', 'En estudios con apps de nutrición, quienes registran lo que comen casi todos los días bajan más de peso que quienes registran poco. Por eso la app premia la constancia (racha de días ≥70%), no la perfección, y no cuenta calorías. Si un día sale mal, la racha se corta pero el XP queda: mañana se sigue.'],
+];
+function moreGuia(){
+  return RESEARCH.map(([t,b])=>`<details class="card"><summary>${t}</summary><div class="small" style="margin-top:6px">${esc(b)}</div></details>`).join('') +
+    D.guide.map(g=>`<details class="card"><summary>${esc(g.t)}</summary><pre class="small" style="margin-top:6px">${esc(g.b)}</pre></details>`).join('') +
+    `<details class="card"><summary>⏳ Ayuno intermitente</summary><pre class="small" style="margin-top:6px">${esc(D.ayuno)}</pre></details>
+    <div class="small muted" style="padding:6px 4px">Contenido de los PDFs de la Lic. Agustina Salazar. La app no reemplaza la consulta: ante síntomas raros, consultá con la nutricionista o el médico.</div>`;
+}
+function moreRecor(){
+  const perm = 'Notification' in window ? Notification.permission : 'no';
+  return `<div class="card"><h3>⏰ Recordatorios</h3>
+    <div class="small muted">Con la app abierta (o instalada en la pantalla de inicio) te avisa a esa hora. Para que suenen siempre, aunque esté cerrada, exportalos al calendario del celu.</div>
+    <div class="row" style="gap:6px;margin-top:10px">${perm!=='granted'?`<button class="btn" onclick="askNotif()">🔔 Activar avisos</button>`:'<span class="pill veg">🔔 Avisos activos</span>'}<button class="btn pri" onclick="exportICS()">📅 Exportar al calendario</button></div></div>
+    <div class="card"><div class="list">${S.rem.map(r=>`<div class="it"><input type="checkbox" ${r.on?'checked':''} onchange="remSet('${r.id}','on',this.checked)" style="width:22px;height:22px">
+      <input type="text" value="${esc(r.t)}" onchange="remSet('${r.id}','t',this.value)"><input type="time" value="${r.h}" style="width:110px" onchange="remSet('${r.id}','h',this.value)"><button class="x" onclick="remDel('${r.id}')">×</button></div>`).join('')}</div>
+    <button class="btn sm" style="margin-top:8px" onclick="S.rem.push({id:uid(),t:'Nuevo',h:'09:00',on:true});save();render()">+ Agregar</button></div>`;
+}
+function remSet(id, f, v){ const r = S.rem.find(x=>x.id===id); r[f] = v; save(); }
+function remDel(id){ S.rem = S.rem.filter(x=>x.id!==id); save(); render(); }
+function askNotif(){ if (!('Notification' in window)) return toast('Este navegador no soporta avisos'); Notification.requestPermission().then(()=>render()); }
+function exportICS(){
+  const pad = n => String(n).padStart(2,'0'); const d = todayISO().replace(/-/g,'');
+  const ev = S.rem.filter(r=>r.on).map(r => `BEGIN:VEVENT\nUID:${r.id}-ketoduo\nDTSTAMP:${d}T000000Z\nDTSTART;TZID=America/Argentina/Buenos_Aires:${d}T${r.h.replace(':','')}00\nDURATION:PT10M\nRRULE:FREQ=${r.dow!=null?'WEEKLY':'DAILY'}\nSUMMARY:🥑 ${r.t}\nBEGIN:VALARM\nTRIGGER:PT0M\nACTION:DISPLAY\nDESCRIPTION:${r.t}\nEND:VALARM\nEND:VEVENT`).join('\n');
+  const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//KetoDuo//ES\n${ev}\nEND:VCALENDAR`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics.replace(/\n/g,'\r\n')],{type:'text/calendar'})); a.download = 'ketoduo-recordatorios.ics'; a.click();
+}
+let lastNotif = '';
+setInterval(() => { const now = new Date(); const hm = pad2(now.getHours())+':'+pad2(now.getMinutes()); if (hm===lastNotif) return;
+  S.rem.filter(r => r.on && r.h===hm && (r.dow==null || r.dow===now.getDay())).forEach(r => { lastNotif = hm; toast('⏰ '+r.t);
+    if ('Notification' in window && Notification.permission==='granted'){ navigator.serviceWorker?.ready.then(reg=>reg.showNotification('KetoDuo', {body:r.t, icon:'icon.svg'})).catch(()=>new Notification('KetoDuo',{body:r.t})); } }); }, 20000);
+function pad2(n){ return String(n).padStart(2,'0'); }
+function morePerfil(){
+  return ['a','b'].map(k=>{ const p = P(k); return `<div class="card"><h3>Perfil ${k==='a'?1:2}</h3>
+    <div class="row" style="gap:6px"><input type="text" value="${esc(p.emoji)}" style="width:56px;text-align:center" onchange="P('${k}').emoji=this.value;save();render()"><input type="text" value="${esc(p.name)}" onchange="P('${k}').name=this.value;save();render()"></div>
+    <div class="seg" style="margin-top:8px"><button class="${p.diet==='carn'?'on':''}" onclick="P('${k}').diet='carn';save();render()">🥩 Carnívoro</button><button class="${p.diet==='veg'?'on':''}" onclick="P('${k}').diet='veg';save();render()">🥑 Vegetariano</button></div></div>`; }).join('');
+}
+function moreDatos(){
+  return `<div class="card"><h3>💾 Respaldo y sincronización</h3><div class="small muted">Por ahora los datos viven en este celular. Para pasarlos al otro: Exportar acá e Importar allá (o usen el mismo celu con los dos perfiles).</div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" onclick="exportData()">⬇️ Exportar</button><label class="btn">⬆️ Importar<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="copyData()">📋 Copiar código</button><button class="btn" onclick="pasteData()">📥 Pegar código</button></div></div>
+    <div class="card"><button class="btn" style="color:var(--bad)" onclick="if(confirm('¿Borrar TODO? No se puede deshacer.')){localStorage.removeItem('ketoduo');location.reload()}">Borrar todos los datos</button></div>
+    <div class="small muted" style="padding:6px">KetoDuo v1 · datos de ${D.recipes.length} recetas y 6 etapas</div>`;
+}
+function exportData(){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})); a.download = `ketoduo-${todayISO()}.json`; a.click(); }
+function importData(f){ if (!f) return; f.text().then(t => { mergeIn(JSON.parse(t)); }).catch(()=>toast('Archivo inválido')); }
+function copyData(){ navigator.clipboard.writeText(btoa(unescape(encodeURIComponent(JSON.stringify(S))))).then(()=>toast('📋 Copiado')); }
+function pasteData(){ const v = prompt('Pegá el código:'); if (!v) return; try{ mergeIn(JSON.parse(decodeURIComponent(escape(atob(v.trim()))))); }catch(e){ toast('Código inválido'); } }
+function mergeIn(o){ // combina: registros del otro celu + los de acá
+  Object.entries(o.log||{}).forEach(([k,v]) => { const m = S.log[k]; if (!m) S.log[k] = v; else { Object.assign(m.meals, v.meals); Object.assign(m.h, v.h); m.water = Math.max(m.water, v.water); } });
+  ['a','b'].forEach(k => { const map = new Map((S.weights[k]||[]).map(x=>[x.d,x])); (o.weights?.[k]||[]).forEach(x=>map.set(x.d,x)); S.weights[k] = [...map.values()].sort((a,b)=>a.d.localeCompare(b.d)); });
+  Object.assign(S.overrides, o.overrides||{}); if (o.profiles) S.profiles = o.profiles;
+  const ids = new Set(S.fridge.map(f=>f.id)); (o.fridge||[]).forEach(f=>{ if(!ids.has(f.id)) S.fridge.push(f); });
+  save(); toast('✅ Datos combinados'); render(); }
+
+/* ===== fx ===== */
+let tT; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tT); tT = setTimeout(()=>t.classList.remove('show'), 2200); }
+function confetti(){
+  const c = $('#conf'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#f2b544','#e0603f','#7fb56a','#6fb3d9','#f4ece2'];
+  const ps = Array.from({length:90},()=>({x:innerWidth/2, y:innerHeight*0.55, vx:(Math.random()-.5)*12, vy:-Math.random()*14-4, s:Math.random()*6+4, c:cols[Math.random()*5|0], r:Math.random()*6}));
+  let f = 0; (function tick(){ x.clearRect(0,0,c.width,c.height); ps.forEach(p=>{ p.vy += .45; p.x += p.vx; p.y += p.vy; p.r += .2; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); x.restore(); });
+    if (++f < 90) requestAnimationFrame(tick); else x.clearRect(0,0,c.width,c.height); })();
+}
+
+/* ===== boot ===== */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ if (viewDate!==todayISO() && S.tab==='hoy'){} render(); } });
+render();
+</script>
+</body>
+</html>
