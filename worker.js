@@ -86,25 +86,41 @@ async function docsApi(request, env){
   }
   return json({ error: 'método' }, 405);
 }
+// Gemini (gratis en Google AI Studio). El modelo se puede cambiar con la variable GEMINI_MODEL.
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+async function askGemini(env, system, msgs){
+  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : GEMINI_MODELS;
+  let last = 'sin respuesta';
+  for (const m of models){
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST',
+      headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] },
+        contents: msgs.map(x => ({ role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.content }] })),
+        generationConfig: { maxOutputTokens: 4096, temperature: 0.3 } }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404){ last = d.error?.message || `modelo ${m} no disponible`; continue; } // probá el siguiente
+    if (r.status === 429) throw new Error('Se llegó al límite gratis de consultas por ahora. Probá en un rato.');
+    if (!r.ok) throw new Error(d.error?.message || `Error de la IA (${r.status})`);
+    const text = (d.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    if (!text) throw new Error(d.promptFeedback?.blockReason ? 'La IA no quiso responder esa pregunta.' : 'La IA no devolvió respuesta.');
+    return text;
+  }
+  throw new Error(last);
+}
 async function chat(request, env){
-  if (!env.ANTHROPIC_API_KEY) return json({ error: 'Falta configurar el secreto ANTHROPIC_API_KEY en Cloudflare.' }, 500);
+  if (!env.GEMINI_API_KEY) return json({ error: 'Falta configurar el secreto GEMINI_API_KEY en Cloudflare.' }, 500);
   let b; try { b = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
   const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12)
     .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'sin pregunta' }, 400);
   const docs = await docsText(env);
-  const ctx = String(b.context || '').slice(0, 4000);
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
-    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 900,
-      system: [{ type: 'text', text: RULES },
-        { type: 'text', text: docs ? `Documentos:\n\n${docs}` : 'Todavía no hay documentos cargados: respondé que primero hay que cargar los documentos en Más → Consultas.', cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: `Quién pregunta y su día:\n${ctx}` }],
-      messages: msgs }) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) return json({ error: d.error?.message || `Error de la IA (${r.status})` }, 502);
-  return json({ text: (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() });
+  const system = [RULES,
+    docs ? `Documentos:\n\n${docs}` : 'Todavía no hay documentos cargados: respondé que primero hay que cargar los documentos en Más → Consultas.',
+    `Quién pregunta y su día:\n${String(b.context || '').slice(0, 4000)}`].join('\n\n');
+  try { return json({ text: await askGemini(env, system, msgs) }); }
+  catch(e){ return json({ error: e.message }, 502); }
 }
 
 async function gate(request, env) {
