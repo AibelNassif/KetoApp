@@ -179,6 +179,7 @@ VIEWS.plan = function(){
 function next7(k){ const out = [], st = P(k).stage, d0 = Math.max(dayOf(k),1);
   for (let i=0;i<7;i++){ let d = d0+i, s = st; if (d > 14){ s = st + 1; d -= 14; } if (s > 6) break;
     out.push({...mealsFor(k, s, d), stage:s, day:d, date: addDays(todayISO(), Math.max(1-dayOf(k),0) + i)}); } return out; }
+window.next7 = next7;
 
 /* ---- COMPRAS: desde el menú · listas de la nutri · heladera ---- */
 const ING = [
@@ -210,18 +211,19 @@ VIEWS.compras = function(){
 };
 function menuShop(){
   const ks = shopFor==='both' ? ['a','b'] : [shopFor];
-  const items = menuList(ks); const fr = S.fridge.map(f => norm(f.name));
+  const items = sqWeek(ks); const fr = S.fridge.map(f => norm(f.name));
   const inFridge = n => fr.some(f => norm(n).split(/[ \/]/).some(w => w.length>3 && f.includes(w)));
-  const bySec = {}; items.forEach(i => (bySec[i.sec] ||= []).push(i));
+  const ORDER = ['🥩 Carnicería','🐟 Pescadería','🧀 Fiambrería y lácteos','🥚 Granja','🥬 Verdulería','🌰 Dietética','🛒 Almacén'];
+  const bySec = {}; ORDER.forEach(s => bySec[s] = []); items.forEach(i => (bySec[i.sec] ||= []).push(i)); Object.keys(bySec).forEach(s => { if (!bySec[s].length) delete bySec[s]; });
   let total = 0, done = 0;
   let h = `<div class="seg">${[['both','👫 Los dos'],['a',P('a').emoji+' '+P('a').name],['b',P('b').emoji+' '+P('b').name]].map(([id,t])=>`<button class="${shopFor===id?'on':''}" onclick="shopFor='${id}';render()">${esc(t)}</button>`).join('')}</div>
-    <div class="card small muted">Armada con los menús de los próximos 7 días${ks.length>1?' de los dos':''}. "Lo tengo" lo deja fuera de las próximas listas.</div>`;
+    <div class="card small muted">Cantidades sumadas de los menús y recetas de los próximos 7 días${ks.length>1?' de los dos':''}. "≈" es estimado: el menú no dice cuánto. "Lo tengo" lo saca de la lista.</div>`;
   Object.entries(bySec).forEach(([sec, list]) => {
     h += `<div class="card"><h3>${esc(sec)}</h3><div class="list">`;
     list.sort((x,y)=>y.n-x.n).forEach(i => { const id = 'm:'+i.name, on = S.shop.checked[id], have = S.pantry[i.name] || inFridge(i.name);
       if (!have){ total++; if (on) done++; }
       h += `<div class="it ${on||have?'done':''}"><button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.name)} en el carrito" onclick="toggleShop('${esc(id)}','${esc(i.name)}')">${on?'✓':''}</button>
-        <div class="grow">${esc(i.name)} <span class="small muted">· ${i.n} ${i.n>1?'comidas':'comida'}${have?' · en casa':''}</span></div>
+        <div class="grow"><b>${esc(i.name)}</b><div class="small" style="font-variant-numeric:tabular-nums">${esc(sqBuy(i))}</div><div class="small muted">${i.n} ${i.n>1?'comidas':'comida'}${have?' · en casa':''}</div></div>
         ${shopFor==='both'&&i.who.size===1?`<span class="pill ${P([...i.who][0]).diet}">${esc(P([...i.who][0]).emoji)}</span>`:''}
         <button class="btn sm ghost" onclick="togglePantry('${esc(i.name)}')">${S.pantry[i.name]?'↩︎':'Lo tengo'}</button></div>`; });
     h += `</div></div>`; });

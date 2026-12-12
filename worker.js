@@ -108,6 +108,38 @@ async function askGemini(env, system, msgs){
   }
   throw new Error(last);
 }
+// anotar comida por voz o texto: Gemini devuelve alimentos y gramos (y macros si no está en la lista)
+async function ateParse(request, env){
+  if (!env.GEMINI_API_KEY) return json({ error: 'Falta configurar el secreto GEMINI_API_KEY en Cloudflare.' }, 500);
+  let b; try { b = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
+  const text = String(b.text || '').slice(0, 2000), audio = b.audio && typeof b.audio.data === 'string' && b.audio.data.length < 6e6 ? b.audio : null;
+  if (!text && !audio) return json({ error: 'No llegó ni audio ni texto' }, 400);
+  const foods = (Array.isArray(b.foods) ? b.foods : []).slice(0, 400).map(x => String(x).slice(0, 60));
+  const prompt = `La persona (${b.diet === 'veg' ? 'vegetariana' : 'come carne'}) cuenta lo que comió en ${String(b.meal || 'una comida').toLowerCase()}. ${audio ? 'Está en el audio.' : `Escribió: "${text}"`}
+Devolvé cada alimento por separado con la cantidad que comió, estimada en gramos si no la dice (1 huevo = 50 g, 1 feta de jamón o queso = 20 g, 1 cucharada = 15 g, una porción de carne = 200 g, una taza de café = 240 g).
+En "food" poné EXACTAMENTE uno de los nombres de esta lista si hay un equivalente; si no hay, dejalo vacío y estimá kcal, proteína, grasa y carbohidratos netos para esa cantidad.
+No agregues alimentos que no mencionó. En "transcript" poné lo que dijo, en castellano.
+Lista: ${foods.join(' | ')}`;
+  const parts = audio ? [{ inlineData: { mimeType: audio.mime || 'audio/wav', data: audio.data } }, { text: prompt }] : [{ text: prompt }];
+  const schema = { type: 'OBJECT', properties: { transcript: { type: 'STRING' }, items: { type: 'ARRAY', items: { type: 'OBJECT',
+    properties: { name: { type: 'STRING' }, food: { type: 'STRING' }, grams: { type: 'NUMBER' }, kcal: { type: 'NUMBER' }, protein: { type: 'NUMBER' }, fat: { type: 'NUMBER' }, netCarbs: { type: 'NUMBER' } },
+    required: ['name', 'grams'] } } }, required: ['items'] };
+  const models = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : GEMINI_MODELS;
+  for (const m of models){
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST',
+      headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: 0.2, maxOutputTokens: 4096, responseMimeType: 'application/json', responseSchema: schema } }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404) continue;
+    if (r.status === 429) return json({ error: 'Se llegó al límite gratis de la IA por ahora. Probá en un rato o anotalo a mano.' }, 429);
+    if (!r.ok) return json({ error: d.error?.message || `Error de la IA (${r.status})` }, 502);
+    const raw = (d.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    try { const o = JSON.parse(raw); return json({ transcript: String(o.transcript || ''), items: (o.items || []).slice(0, 20) }); }
+    catch { return json({ error: 'No entendí la respuesta de la IA. Probá de nuevo.' }, 502); }
+  }
+  return json({ error: 'Ningún modelo de Gemini disponible' }, 502);
+}
+
 async function chat(request, env){
   if (!env.GEMINI_API_KEY) return json({ error: 'Falta configurar el secreto GEMINI_API_KEY en Cloudflare.' }, 500);
   let b; try { b = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
@@ -128,6 +160,7 @@ async function gate(request, env) {
   const next = () => { const p = new URL(request.url).pathname;
     if (p === '/api/sync' && request.method === 'POST') return sync(request, env);
     if (p === '/api/chat' && request.method === 'POST') return chat(request, env);
+    if (p === '/api/ate' && request.method === 'POST') return ateParse(request, env);
     if (p === '/api/docs') return docsApi(request, env);
     if (p.startsWith('/api/push/')) return pushApi(request, env);
     return env.ASSETS.fetch(request); };

@@ -272,7 +272,7 @@ const fmtG = n => String(r1(n)).replace('.', ',');
 // bloque debajo de cada comida del plan: lo que anotaste y el botón para anotar
 function ateBlock(ml, l){
   const items = l.ate?.[ml] || [];
-  if (!items.length) return `<button class="btn sm ghost" style="margin-top:8px" onclick="openAte('${ml}')">🍴 Comí otra cosa</button>`;
+  if (!items.length) return `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm ghost" onclick="openAte('${ml}')">🍴 Comí otra cosa</button>${navigator.mediaDevices?.getUserMedia && window.MediaRecorder ? `<button class="btn sm ghost" aria-label="Contar con la voz lo que comí" onclick="openAte('${ml}');vozStart()">🎤</button>` : ''}</div>`;
   const t = sumItems(items);
   return `<div class="ate"><div class="lbl" style="margin-bottom:4px">LO QUE COMISTE</div>
     ${items.map(i => `<div class="small">• ${esc(i.n)} <span class="muted">· ${i.g ? i.g + ' g' : 'sin cantidad'}${i.k != null ? ` · ${fmtG(i.c)} g netos` : ''}</span></div>`).join('')}
@@ -289,12 +289,13 @@ function ateDayCard(l, meals = {}){
     <div class="small muted" style="margin-top:8px"><span class="pill ${lim}">${t.c <= 20 ? 'Carbos en rango keto' : t.c <= 30 ? 'Carbos al límite' : 'Carbos altos para keto'}</span> Suma lo que tildaste del plan (estimado) y lo que anotaste. Referencia general: hasta 20–30 g netos por día.${t.unknown ? ` ${t.unknown} cosas sin datos.` : ''}</div></div>`;
 }
 let ateMl = null, atePick = null, ateQ = '';
-function openAte(ml){ ateMl = ml; atePick = null; ateQ = ''; drawAte(); $('#sheet').classList.add('show'); setTimeout(() => $('#ateQ')?.focus(), 60); }
+function openAte(ml){ if (ateMl !== ml) window.vozReset?.(); ateMl = ml; atePick = null; ateQ = ''; drawAte(); $('#sheet').classList.add('show'); setTimeout(() => $('#ateQ')?.focus(), 60); }
 function ateList(){ const l = L(S.me, viewDate); l.ate ||= {}; return l.ate[ateMl] ||= []; }
 function drawAte(){
   const items = ateList(), veg = P(S.me).diet === 'veg', res = foodSearch(ateQ, veg), t = sumItems(items);
   let h = `<div class="row"><h2 class="grow" style="font-size:20px">¿Qué comiste en ${ateMl.toLowerCase().includes('/') ? 'la merienda/cena' : ateMl === 'DESAYUNO' ? 'el desayuno' : ateMl === 'ALMUERZO' ? 'el almuerzo' : 'la ' + ateMl.toLowerCase()}?</h2><button class="x" aria-label="Cerrar" onclick="ateDone()">✕</button></div>`;
-  if (items.length) h += `<div class="card" style="margin:10px 0"><div class="list">${items.map((i,ix) => `<div class="it"><div class="grow"><b>${esc(i.n)}</b><div class="small muted">${i.g ? i.g + ' g' : 'sin cantidad'}${i.k != null ? ` · ${i.k} kcal · ${fmtG(i.c)} g netos` : ''}</div></div><button class="x" aria-label="Quitar ${esc(i.n)}" onclick="ateDel(${ix})">×</button></div>`).join('')}</div>
+  h += (window.vozButtons ? vozButtons() : '') + (window.vozReview ? vozReview() : '');
+  if (items.length) h += `<div class="card" style="margin:10px 0"><div class="small muted" style="margin-bottom:4px">Tocá un alimento para cambiar la cantidad.</div><div class="list">${items.map((i,ix) => `<div class="it"><div class="grow" role="button" tabindex="0" onclick="ateEdit(${ix})" style="cursor:pointer"><b>${esc(i.n)}</b>${i.ai ? ' <span class="pill" style="font-size:11px">IA</span>' : ''}<div class="small muted">${i.g ? i.g + ' g' : 'sin cantidad'}${i.k != null ? ` · ${i.k} kcal · ${fmtG(i.c)} g netos` : ''}</div></div><button class="x" aria-label="Quitar ${esc(i.n)}" onclick="ateDel(${ix})">×</button></div>`).join('')}</div>
     <div class="small" style="margin-top:6px"><b>${t.k} kcal · ${fmtG(t.c)} g carbos netos</b></div></div>`;
   if (atePick){ const x = FOODS[atePick.id], g = atePick.n * x.g, it = foodItem(x, g);
     h += `<div class="card" style="margin:10px 0"><b>${esc(x.n)}</b>${veg && !x.veg ? ' <span class="pill carn">no vegetariano</span>' : ''}
@@ -328,4 +329,4 @@ function ateFree(){ const ml = ateMl;
     onOk: v => { v = v.trim(); if (!v) return openAte(ml); const m = v.match(/^(.*?)[\s,]+(\d{1,4})\s*g?$/); const l = L(S.me, viewDate); (l.ate ||= {})[ml] ||= [];
       l.ate[ml].push({n: (m ? m[1] : v).slice(0, 60), g: m ? +m[2] : 0}); l.meals[ml] = false; save(); openAte(ml); }});
 }
-function ateDone(){ closeSheet(); if (ateMl){ const l = L(S.me, viewDate); if (l.ate?.[ateMl] && !l.ate[ateMl].length) delete l.ate[ateMl]; save(); } ateMl = null; afterLog(); }
+function ateDone(){ window.vozReset?.(); closeSheet(); if (ateMl){ const l = L(S.me, viewDate); if (l.ate?.[ateMl] && !l.ate[ateMl].length) delete l.ate[ateMl]; save(); } ateMl = null; afterLog(); }

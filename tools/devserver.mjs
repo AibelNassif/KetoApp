@@ -11,6 +11,9 @@ sq.exec('CREATE TABLE IF NOT EXISTS docs (id INTEGER PRIMARY KEY AUTOINCREMENT, 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (u, o) => { if (String(u).startsWith('https://generativelanguage.googleapis.com')){ const b = JSON.parse(o.body);
   if (String(u).includes('gemini-flash-latest')) return new Response(JSON.stringify({error:{message:'not found'}}), {status:404});
+  if (b.generationConfig?.responseMimeType === 'application/json'){ const audio = b.contents[0].parts.some(p => p.inlineData);
+    const items = [{name:'Huevos revueltos', food:'Huevo', grams:100}, {name:'Tostado de miga raro', food:'', grams:150, kcal:400, protein:15, fat:20, netCarbs:35}];
+    return new Response(JSON.stringify({candidates:[{content:{parts:[{text: JSON.stringify({transcript: audio ? '(audio de prueba)' : 'dos huevos y un tostado', items})}]}}]}), {headers:{'content-type':'application/json'}}); }
   const n = (b.systemInstruction.parts[0].text.match(/<documento /g) || []).length, q = b.contents.at(-1).parts[0].text;
   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:`(prueba ${String(u).split('/models/')[1].split(':')[0]}) Recibí ${n} documentos y tu pregunta: **${q}** [Plan de la nutricionista]`}]}}]}), {headers:{'content-type':'application/json'}}); }
   return realFetch(u, o); };
