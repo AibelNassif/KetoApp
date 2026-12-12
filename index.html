@@ -49,7 +49,7 @@ nav.tabs button.on{color:var(--ink);background:var(--bg2)}
 .btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1404}
 .btn.sm{padding:5px 12px;font-size:13px;border-radius:10px;min-height:38px;min-width:38px}
 .btn.ghost{background:none}
-input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;width:100%}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=time],select,textarea{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;width:100%}
 .hero{border-radius:24px;padding:16px;margin-top:6px;background:radial-gradient(120% 140% at 0% 0%,#3a2617 0%,#241f1b 55%);border:1px solid var(--line)}
 .hero.veg{background:radial-gradient(120% 140% at 0% 0%,#223620 0%,#241f1b 55%)}
 .hero .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
@@ -65,6 +65,7 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
 .vegT .chk.on{background:var(--veg);border-color:var(--veg)}
 .meal .lbl{font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--mute)}
 .meal.done .txt{opacity:.55;text-decoration:line-through}
+.meal.alt .txt{opacity:.5}.meal.alt .txt::before{content:'Plan: '}.ate{margin-top:8px;padding:10px;border-radius:12px;background:var(--bg2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{font-size:12px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--gold)}
 .habits{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -129,6 +130,7 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
 <canvas class="confetti" id="conf"></canvas>
 
 <script src="data.js" onerror="void 0"></script>
+<script src="foods.js"></script>
 <script>
 /* ===== base ===== */
 // El plan (PDFs de la nutri) no se publica en el repo: se carga una vez desde el archivo plan-keto.json y queda guardado en el celu.
@@ -212,8 +214,9 @@ function dayScore(k, iso){
   const day = diffDays(iso, P(k).start) + 1;
   const ms = Object.keys(mealsFor(k, P(k).stage, Math.min(Math.max(day,1),14)).meals);
   const mealN = ms.length || 4;
-  const mealsDone = ms.filter(m => l.meals[m]).length;
-  let xp = mealsDone*10 + Math.min(l.water, WATER_GOAL)*1.5 + (l.water>=WATER_GOAL?10:0);
+  // tildar exactamente lo del plan suma 15; anotar otra cosa, 10
+  const planDone = ms.filter(m => l.meals[m]).length, altDone = ms.filter(m => !l.meals[m] && l.ate?.[m]?.length).length, mealsDone = planDone + altDone;
+  let xp = planDone*15 + altDone*10 + Math.min(l.water, WATER_GOAL)*1.5 + (l.water>=WATER_GOAL?10:0);
   HABITS.forEach(h => { if (l.h[h.id]) xp += h.xp; });
   xp += Math.min(l.cheers||0,3)*5 + (l.h.fast?15:0);
   const parts = mealsDone/mealN*0.55 + Math.min(l.water/WATER_GOAL,1)*0.2 + (['agua_e','chia','medit'].filter(h=>l.h[h]).length/3)*0.25;
@@ -323,16 +326,18 @@ VIEWS.hoy = function(){
     h += `<div class="card"><h3>💡 Importante hoy</h3>${tips.length > 1 ? `<ol class="tips small">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<div class="small">${esc(info)}</div>`}</div>`; }
   h += `<div class="card ${p.diet}T"><h3>🍽️ Comidas <span class="pill ${p.diet}" style="margin-left:auto">${sc.mealsDone}/${sc.mealN}</span></h3>`;
   Object.entries(meals).forEach(([ml, txt]) => {
-    const on = !!l.meals[ml]; const rs = findRecipes(txt);
-    h += `<div class="meal ${on?'done':''}">
+    const on = !!l.meals[ml]; const rs = findRecipes(txt), alt = !on && l.ate?.[ml]?.length;
+    h += `<div class="meal ${on?'done':''} ${alt?'alt':''}">
       <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
       <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
       <div class="txt">${esc(txt)}</div>
       ${rs.length?`<div class="chips">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>`:''}
+      ${on ? '' : ateBlock(ml, l)}
       </div></div>`;
   });
   if (!Object.keys(meals).length) h += `<div class="muted small">Sin menú cargado para este día.</div>`;
   h += `</div>`;
+  h += ateDayCard(l);
   h += `<div class="card"><h3>💧 Agua <span class="small muted" style="margin-left:auto">${(l.water*0.25).toFixed(2).replace('.',',')} L / 3 L</span></h3>
     <div class="water">${Array.from({length:WATER_GOAL},(_,i)=>`<button class="${i<l.water?'on':''}" onclick="setWater(${i+1})" aria-label="vaso ${i+1}"></button>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Cada vaso = 250 ml. Soda e infusiones sin azúcar también suman.</div></div>`;
@@ -345,7 +350,7 @@ VIEWS.hoy = function(){
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="setMe('${o}')">Ver su día</button><button class="btn sm pri" onclick="cheer('${o}')">💪 Mandar aliento (+5 XP)</button></div></div>`;
   $('#view').innerHTML = h;
 };
-function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; save(); if (l.meals[ml]) toast('+10 XP'); afterLog(); }
+function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; if (l.meals[ml] && l.ate?.[ml]) delete l.ate[ml]; save(); if (l.meals[ml]) toast('+15 XP · ¡justo lo del plan!'); afterLog(); }
 function setWater(n){ const l = L(S.me, viewDate); l.water = l.water===n ? n-1 : n; save(); if (l.water===WATER_GOAL) toast('💧 ¡Meta de agua!'); afterLog(); }
 function toggleH(id){ const l = L(S.me, viewDate); l.h[id] = !l.h[id]; save(); afterLog(); }
 function afterLog(){ const sc = dayScore(S.me, viewDate); if (sc.full && !L(S.me, viewDate).celebrated){ L(S.me,viewDate).celebrated = true; save(); toast('🎉 ¡Día completo! +25 XP'); confetti(); } checkAch(S.me); render(); }

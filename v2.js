@@ -125,7 +125,7 @@ VIEWS.hoy = function(){
     <button class="btn sm ghost" onclick="go('misiones')">🎯 Misiones</button>
     <span class="fire ${st.streak?'on':''}">🔥 ${st.streak}</span></div>`);
   v.querySelectorAll('.meal').forEach(el => {
-    const ml = el.querySelector('.lbl')?.textContent; const l = peekL(k, viewDate); if (!ml || !l?.meals[ml]) return;
+    const ml = el.querySelector('.lbl')?.textContent; const l = peekL(k, viewDate); if (!ml || !(l?.meals[ml] || l?.ate?.[ml]?.length)) return;
     const f = l.feel?.[ml];
     el.querySelector('.grow').insertAdjacentHTML('beforeend', `<div class="feel"><span class="small muted">¿Cómo quedaste?</span>
       ${[['😕',1,'Con hambre'],['🙂',2,'Bien'],['😮‍💨',3,'Muy lleno']].map(([e,n,t])=>`<button title="${t}" aria-label="${t}" aria-pressed="${f===n}" class="${f===n?'on':''}" onclick="setFeel('${ml}',${n})">${e}</button>`).join('')}</div>`);
