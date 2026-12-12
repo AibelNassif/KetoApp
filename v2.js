@@ -327,7 +327,7 @@ function applyAns(key, v){
 }
 window.obFinish = function(){ S.onb[ob.k] = todayISO(); save(); $('#ob')?.remove();
   const o = other(ob.k); ob = null; render(); confetti();
-  if (!S.onb[o]) setTimeout(()=>{ if (confirm(`¿Le armamos el perfil a ${P(o).name} ahora?`)) { S.me = o; startOnb(o); } }, 600); };
+  /* cada uno arma su perfil desde su propio celular */ };
 
 /* ---- arranque ---- */
 ['a','b'].forEach(autoFreeze);
