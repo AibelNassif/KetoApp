@@ -38,7 +38,10 @@
 - Sincronización (sync.js), registro de lo que se comió (foods.js, 237 alimentos), macros estimadas del plan (plan-macros.js), consultas con Gemini (chat.js, secreto GEMINI_API_KEY), lista semanal para cocinar.
 - Prueba completa: `node tools/devserver.mjs <repo> 8790 /tmp/qa.db &` y `python3 tools/qa.py`.
 
+- Avisos push (push.mjs + avisos.js): cron cada 5 min en el Worker, claves VAPID en D1 (tabla config), suscripciones en `subs`.
+
 ## Pendiente
+- Probar los avisos en los iPhone (Más → Recordatorios → Activar avisos → Probar aviso).
 - Repo público + GitHub Pages activo: pasar a privado y apagar Pages (licencias CraftPix / Cozy Fae).
 - Falta el PDF de la etapa 5 carnívora (hoy usa la vegetariana).
 - Autor y licencia del sample "Cozy Farm 16x16".
