@@ -97,7 +97,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],select,tex
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
 .sheet.show{display:flex}
 .sheet .pan{background:var(--card);width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;max-height:88vh;overflow:auto;padding:16px 16px calc(20px + var(--safe));border-top:1px solid var(--line)}
-.sheet pre{white-space:pre-wrap;font:inherit;margin:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
+.app{overflow-x:clip}input,select,textarea{font-size:16px!important} /* iPhone hace zoom si es menor a 16px */.card,.meal .txt{overflow-wrap:anywhere}img,canvas{max-width:100%}
 .banner{border-radius:14px;padding:10px 12px;background:#33240f;border:1px solid #5b4416;color:#f4d9a3;font-size:13px;margin:10px 0}
 .exp-soon{color:var(--gold)}.exp-bad{color:var(--bad)}
 .lvl{font-size:12px;font-weight:800;color:var(--gold)}
@@ -348,12 +349,21 @@ function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]
 function setWater(n){ const l = L(S.me, viewDate); l.water = l.water===n ? n-1 : n; save(); if (l.water===WATER_GOAL) toast('💧 ¡Meta de agua!'); afterLog(); }
 function toggleH(id){ const l = L(S.me, viewDate); l.h[id] = !l.h[id]; save(); afterLog(); }
 function afterLog(){ const sc = dayScore(S.me, viewDate); if (sc.full && !L(S.me, viewDate).celebrated){ L(S.me,viewDate).celebrated = true; save(); toast('🎉 ¡Día completo! +25 XP'); confetti(); } checkAch(S.me); render(); }
+// hoja para escribir texto (reemplaza al prompt del sistema, que en iPhone corta el texto en una línea)
+function askSheet({title, note = '', value = '', type = 'textarea', ok = 'Guardar', extra = '', onOk}){
+  const field = type === 'textarea' ? `<textarea id="askV" rows="5" style="resize:vertical">${esc(value)}</textarea>` : `<input id="askV" type="${type}" value="${esc(value)}">`;
+  $('#sheetPan').innerHTML = `<div class="row"><h2 class="grow" style="font-size:20px">${esc(title)}</h2><button class="x" aria-label="Cerrar" onclick="closeSheet()">✕</button></div>
+    ${note ? `<div class="small muted" style="margin:4px 0 10px">${note}</div>` : ''}${field}
+    <div class="row" style="margin-top:12px">${extra}<span class="grow"></span><button class="btn" onclick="closeSheet()">Cancelar</button><button class="btn pri" id="askOk">${ok}</button></div>`;
+  $('#askOk').onclick = () => { const v = $('#askV').value; closeSheet(); onOk(v); };
+  $('#sheet').classList.add('show'); setTimeout(() => $('#askV')?.focus(), 50);
+}
 function editMeal(k, st, d, ml){
-  const cur = mealsFor(k, st, d).meals[ml] || '';
-  const v = prompt(`Editar ${ml} (día ${d}). Dejá vacío para volver al original:`, cur);
-  if (v === null) return; const key = `${k}|${st}|${d}|${ml}`;
-  if (v.trim()==='') delete S.overrides[key]; else S.overrides[key] = v.trim();
-  save(); render();
+  const key = `${k}|${st}|${d}|${ml}`, cur = mealsFor(k, st, d).meals[ml] || '';
+  const set = v => { if (v.trim()==='') delete S.overrides[key]; else S.overrides[key] = v.trim(); save(); render(); };
+  askSheet({title:`Cambiar ${ml.toLowerCase()} del plan`, note:`Día ${d}. Esto cambia lo que propone el plan para este día; para anotar lo que comiste de verdad usá “Comí otra cosa”.`, value:cur,
+    extra: S.overrides[key] ? `<button class="btn ghost" id="askReset">Volver al original</button>` : '', onOk:set});
+  const r = $('#askReset'); if (r) r.onclick = () => { closeSheet(); set(''); };
 }
 function nextStage(k){ const p = P(k); if (p.stage>=6) return; p.stage++; p.start = todayISO(); save(); toast(`🚀 Etapa ${p.stage}!`); confetti(); checkAch(k); render(); }
 
@@ -482,7 +492,7 @@ function cookIdeas(items){
 }
 function addFridge(){ const n = $('#fName').value.trim(); if (!n) return; S.fridge.push({id:uid(), name:n, qty:'', exp:$('#fExp').value || guessExp(n), by:S.me, added:todayISO()}); save(); render(); }
 function useFridge(id){ S.fridge = S.fridge.filter(f=>f.id!==id); save(); render(); }
-function editExp(id){ const f = S.fridge.find(x=>x.id===id); const v = prompt('Vencimiento (AAAA-MM-DD):', f.exp||''); if (v===null) return; f.exp = v.trim(); save(); render(); }
+function editExp(id){ const f = S.fridge.find(x=>x.id===id); askSheet({title:'Vencimiento', type:'date', value:f.exp||'', onOk: v => { f.exp = v.trim(); save(); render(); }}); }
 
 /* ===== LOGROS ===== */
 VIEWS.logros = function(){
