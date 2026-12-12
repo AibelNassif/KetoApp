@@ -31,3 +31,14 @@
 - Resumen del domingo y tarjeta para compartir.
 - Desafío de Fiestas con comodines extra.
 - Foto del plato con IA (requiere API).
+
+
+## Hecho el 11/12 (noche)
+- Publicación: Cloudflare Worker `ketoapp` (clave CLAVE) + D1 `ketoduo`; GitHub Action llama al Deploy Hook (secreto CF_DEPLOY_HOOK) en cada push.
+- Sincronización (sync.js), registro de lo que se comió (foods.js, 237 alimentos), macros estimadas del plan (plan-macros.js), consultas con Gemini (chat.js, secreto GEMINI_API_KEY), lista semanal para cocinar.
+- Prueba completa: `node tools/devserver.mjs <repo> 8790 /tmp/qa.db &` y `python3 tools/qa.py`.
+
+## Pendiente
+- Repo público + GitHub Pages activo: pasar a privado y apagar Pages (licencias CraftPix / Cozy Fae).
+- Falta el PDF de la etapa 5 carnívora (hoy usa la vegetariana).
+- Autor y licencia del sample "Cozy Farm 16x16".
