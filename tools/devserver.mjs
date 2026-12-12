@@ -1,0 +1,19 @@
+// Servidor local que corre worker.js con archivos del repo y una D1 falsa sobre SQLite.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+const ROOT = process.argv[2], PORT = +process.argv[3], DBF = process.argv[4];
+const W = (await import(path.join(ROOT, 'worker.js'))).default;
+const sq = new DatabaseSync(DBF);
+sq.exec('CREATE TABLE IF NOT EXISTS entries (p TEXT PRIMARY KEY, v TEXT, t INTEGER NOT NULL, seq INTEGER NOT NULL)');
+class St { constructor(sql){ this.sql = sql; this.a = []; } bind(...a){ this.a = a; return this; }
+  all(){ return { results: sq.prepare(this.sql).all(...this.a) }; } run(){ sq.prepare(this.sql).run(...this.a); return {}; } }
+const DB = { prepare: s => new St(s), batch: async ss => { sq.exec('BEGIN'); try { ss.forEach(s => s.run()); sq.exec('COMMIT'); } catch(e){ sq.exec('ROLLBACK'); throw e; } return []; } };
+const TYPES = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'};
+const ASSETS = { fetch: async req => { let p = decodeURIComponent(new URL(req.url).pathname); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return new Response('404', {status:404});
+  return new Response(fs.readFileSync(f), { headers: {'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream'} }); } };
+const env = { CLAVE: 'prueba', ASSETS, DB };
+http.createServer(async (q, s) => {
+  const chunks = []; for await (const c of q) chunks.push(c);
+  const req = new Request('http://localhost:' + PORT + q.url, { method: q.method, headers: q.headers, body: ['GET','HEAD'].includes(q.method) ? undefined : Buffer.concat(chunks) });
+  const r = await W.fetch(req, env); s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer()));
+}).listen(PORT, () => console.log('listo', PORT));

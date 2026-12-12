@@ -28,8 +28,31 @@ button{margin-top:12px;width:100%;font:inherit;font-weight:800;padding:14px;bord
     { status: error ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
+// Sincronización: cada dato es una entrada (ruta → valor) con la hora en que se cambió.
+// Gana el cambio más nuevo; seq numera las escrituras para que cada celular pida solo lo nuevo.
+const UPSERT = `INSERT INTO entries (p, v, t, seq) VALUES (?1, ?2, ?3, (SELECT COALESCE(MAX(seq), 0) + 1 FROM entries))
+  ON CONFLICT(p) DO UPDATE SET v = excluded.v, t = excluded.t, seq = excluded.seq WHERE excluded.t > entries.t`;
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+async function sync(request, env) {
+  if (!env.DB) return json({ error: 'sin base de datos' }, 500);
+  let body; try { body = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
+  const cursor = Number.isInteger(body.cursor) && body.cursor > 0 ? body.cursor : 0;
+  const changes = (Array.isArray(body.changes) ? body.changes : []).filter(c =>
+    typeof c?.p === 'string' && c.p.length <= 400 && Number.isFinite(c.t) && c.t > 0 && c.t < Date.now() + 864e5);
+  if (changes.length > 5000) return json({ error: 'demasiados cambios' }, 413);
+  for (let i = 0; i < changes.length; i += 50)
+    await env.DB.batch(changes.slice(i, i + 50).map(c => env.DB.prepare(UPSERT).bind(c.p, JSON.stringify(c.v ?? null), Math.floor(c.t))));
+  const { results } = await env.DB.prepare('SELECT p, v, t, seq FROM entries WHERE seq > ?1 ORDER BY seq LIMIT 3000').bind(cursor).all();
+  return json({
+    cursor: results.length ? results[results.length - 1].seq : cursor,
+    more: results.length === 3000,
+    entries: results.map(r => ({ p: r.p, v: JSON.parse(r.v), t: r.t })),
+  });
+}
+
 async function gate(request, env) {
-  const next = () => env.ASSETS.fetch(request);
+  const next = () => new URL(request.url).pathname === '/api/sync' && request.method === 'POST' ? sync(request, env) : env.ASSETS.fetch(request);
   const url = new URL(request.url);
   if (PUBLIC.test(url.pathname)) return next();
   if (!env.CLAVE) return new Response('Falta configurar el secreto CLAVE en Cloudflare.', { status: 500 });
@@ -43,6 +66,7 @@ async function gate(request, env) {
     await new Promise(r => setTimeout(r, 800)); // frena intentos a ciegas
     return page(true);
   }
+  if (url.pathname.startsWith('/api/')) return json({ error: 'sin sesión' }, 401);
   return page(false);
 }
 

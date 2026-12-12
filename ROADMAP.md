@@ -18,7 +18,7 @@
 - Mercado con gemas: 4 caballos más (tordillo, moro, bayo, overo), 3 niveles de agua, comida y establo, diversión (pelota, salto, picadero) y decoración (flores, árboles, cerco, gallinas, laguna, farol, veleta).
 
 ## 🔴 Próximo
-1. **Sincronizar los dos celulares** (Supabase gratis). Necesario para que el duelo y las misiones de equipo sean en tiempo real.
+1. ~~**Sincronizar los dos celulares**~~ Hecho: Worker de Cloudflare + D1 (sync.js, /api/sync). Para probar en la compu: `node tools/devserver.mjs <repo> 8790 /tmp/kd.db` (clave "prueba").
 2. Avisos con la app cerrada (web push en iPhone 16.4+ con la app agregada a inicio; requiere el mismo servidor).
 3. Etapa 5 carnívora (falta el PDF).
 

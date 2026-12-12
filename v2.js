@@ -265,7 +265,7 @@ function steps(k){ const p = P(k); return [
   {sec:2, q:'¿Qué te motiva?', type:'pick', key:'motiv', opts:[['salud','Sentirme mejor y con energía'],['peso','Bajar de peso'],['forma','Estar en forma'],['dupla','Acompañar a mi dupla']], val:()=>p.motiv},
   {sec:3, type:'notif'}, {sec:3, type:'ready'},
 ]; }
-window.startOnb = function(k){ ob = {k, i: S.onb.a||S.onb.b ? 1 : 0, ans:{}}; drawOnb(); };
+window.startOnb = function(k){ ob = {k, i: deviceOwner() ? 1 : 0, ans:{}}; drawOnb(); };
 function drawOnb(){
   const k = ob.k, st = steps(k), s = st[ob.i], p = P(k);
   let el = $('#ob'); if (!el){ el = document.createElement('div'); el.id='ob'; el.className='ob'; document.body.appendChild(el); }
@@ -325,12 +325,14 @@ function applyAns(key, v){
   if (key==='hard' && !S.rem.some(r=>r.hard===k)) S.rem.push({id:uid(), t:`${p.name}: ojo con ${v.toLowerCase()}, seguí el plan`, h:{DESAYUNO:'08:30',ALMUERZO:'12:30',MERIENDA:'16:30',CENA:'20:00'}[v], on:true, hard:k});
   save();
 }
-window.obFinish = function(){ S.onb[ob.k] = todayISO(); save(); $('#ob')?.remove();
+window.obFinish = function(){ try { localStorage.setItem('ketoduo_dev', ob.k); } catch(e){} S.me = ob.k; S.onb[ob.k] = todayISO(); save(); $('#ob')?.remove();
   const o = other(ob.k); ob = null; render(); confetti();
   /* cada uno arma su perfil desde su propio celular */ };
 
 /* ---- arranque ---- */
-['a','b'].forEach(autoFreeze);
+// celulares que ya habían hecho el onboarding antes de la sincronización
+if (!deviceOwner()){ const done = ['a','b'].filter(k => S.onb[k]); if (done.length === 1) try { localStorage.setItem('ketoduo_dev', done[0]); } catch(e){} }
+(deviceOwner() ? [deviceOwner()] : ['a','b']).forEach(autoFreeze); // cada celular cuida solo su racha
 render();
-if (!S.onb.a && !S.onb.b) startOnb(S.me);
+if (!deviceOwner()) startOnb(S.me);
 })();

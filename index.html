@@ -174,7 +174,9 @@ const DEF = {
 };
 let S;
 try { S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('ketoduo')||'{}')); } catch(e){ S = structuredClone(DEF); }
-const save = () => { try{ localStorage.setItem('ketoduo', JSON.stringify(S)); }catch(e){} };
+const save = () => { try{ localStorage.setItem('ketoduo', JSON.stringify(S)); }catch(e){} window.afterSave?.(); };
+// de quién es este celular (lo elige el onboarding); lo demás se ve pero es del otro
+window.deviceOwner = () => { try { return localStorage.getItem('ketoduo_dev'); } catch(e){ return null; } };
 
 /* ===== data helpers ===== */
 const P = k => S.profiles[k];
@@ -578,7 +580,7 @@ function morePerfil(){
 function moreDatos(){
   return `<div class="card"><h3>💾 Respaldo y sincronización</h3><div class="small muted">Por ahora los datos viven en este celular. Para pasarlos al otro: Exportar acá e Importar allá (o usen el mismo celu con los dos perfiles).</div>
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" onclick="exportData()">⬇️ Exportar</button><label class="btn">⬆️ Importar<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="copyData()">📋 Copiar código</button><button class="btn" onclick="pasteData()">📥 Pegar código</button></div></div>
-    <div class="card"><button class="btn" style="color:var(--bad)" onclick="if(confirm('¿Borrar TODO? No se puede deshacer.')){localStorage.removeItem('ketoduo');location.reload()}">Borrar todos los datos</button></div>
+    <div class="card"><button class="btn" style="color:var(--bad)" onclick="if(confirm('¿Borrar los datos de este celular? Lo sincronizado vuelve a bajar.')){['ketoduo','ketoduo_sync','ketoduo_dev'].forEach(k=>localStorage.removeItem(k));location.reload()}">Borrar todos los datos</button></div>
     <div class="small muted" style="padding:6px">KetoDuo v1 · datos de ${D.recipes.length} recetas y 6 etapas</div>`;
 }
 function exportData(){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})); a.download = `ketoduo-${todayISO()}.json`; a.click(); }
@@ -610,5 +612,6 @@ render();
 </script>
 <script src="v2.js"></script>
 <script src="v3.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
