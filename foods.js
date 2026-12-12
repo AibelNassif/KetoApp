@@ -206,12 +206,13 @@ function ateBlock(ml, l){
     <button class="btn sm ghost" onclick="openAte('${ml}')">Editar</button></div></div>`;
 }
 // resumen del día con lo anotado
-function ateDayCard(l){
-  const all = Object.values(l.ate || {}).flat(); if (!all.length) return '';
+function ateDayCard(l, meals = {}){
+  const plan = Object.keys(meals).filter(m => l.meals[m]).map(m => planMacro(meals[m])).filter(Boolean);
+  const all = [...plan, ...Object.values(l.ate || {}).flat()]; if (!all.length) return '';
   const t = sumItems(all), lim = t.c <= 20 ? 'veg' : t.c <= 30 ? 'gold' : 'carn';
-  return `<div class="card"><h3>📊 Lo que anotaste hoy</h3>
+  return `<div class="card"><h3>📊 Tu día en números</h3>
     <div class="two" style="grid-template-columns:repeat(4,1fr)">${[['kcal',t.k],['Proteína',fmtG(t.p)+' g'],['Grasa',fmtG(t.f)+' g'],['Carbos netos',fmtG(t.c)+' g']].map(([a,b]) => `<div class="mini" style="text-align:center"><div class="lbl">${a.toUpperCase()}</div><b style="font-variant-numeric:tabular-nums">${b}</b></div>`).join('')}</div>
-    <div class="small muted" style="margin-top:8px"><span class="pill ${lim}">${t.c <= 20 ? 'Carbos en rango keto' : t.c <= 30 ? 'Carbos al límite' : 'Carbos altos para keto'}</span> Referencia general: hasta 20–30 g netos por día. Las comidas del plan que tildaste no suman acá.${t.unknown ? ` ${t.unknown} cosas sin datos.` : ''}</div></div>`;
+    <div class="small muted" style="margin-top:8px"><span class="pill ${lim}">${t.c <= 20 ? 'Carbos en rango keto' : t.c <= 30 ? 'Carbos al límite' : 'Carbos altos para keto'}</span> Suma lo que tildaste del plan (estimado) y lo que anotaste. Referencia general: hasta 20–30 g netos por día.${t.unknown ? ` ${t.unknown} cosas sin datos.` : ''}</div></div>`;
 }
 let ateMl = null, atePick = null, ateQ = '';
 function openAte(ml){ ateMl = ml; atePick = null; ateQ = ''; drawAte(); $('#sheet').classList.add('show'); setTimeout(() => $('#ateQ')?.focus(), 60); }

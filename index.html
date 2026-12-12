@@ -133,6 +133,7 @@ details summary{cursor:pointer;font-weight:650;padding:4px 0}
 
 <script src="data.js" onerror="void 0"></script>
 <script src="foods.js"></script>
+<script src="plan-macros.js"></script>
 <script>
 /* ===== base ===== */
 // El plan (PDFs de la nutri) no se publica en el repo: se carga una vez desde el archivo plan-keto.json y queda guardado en el celu.
@@ -332,14 +333,14 @@ VIEWS.hoy = function(){
     h += `<div class="meal ${on?'done':''} ${alt?'alt':''}">
       <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
       <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
-      <div class="txt">${esc(txt)}</div>
+      <div class="txt">${esc(txt)}</div>${(() => { const pm = planMacro(txt); return pm ? `<div class="small muted" style="margin-top:2px;font-variant-numeric:tabular-nums">≈ ${pm.k} kcal · ${fmtG(pm.c)} g carbos netos</div>` : ""; })()}
       ${rs.length?`<div class="chips">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>`:''}
       ${on ? '' : ateBlock(ml, l)}
       </div></div>`;
   });
   if (!Object.keys(meals).length) h += `<div class="muted small">Sin menú cargado para este día.</div>`;
   h += `</div>`;
-  h += ateDayCard(l);
+  h += ateDayCard(l, meals);
   h += `<div class="card"><h3>💧 Agua <span class="small muted" style="margin-left:auto">${(l.water*0.25).toFixed(2).replace('.',',')} L / 3 L</span></h3>
     <div class="water">${Array.from({length:WATER_GOAL},(_,i)=>`<button class="${i<l.water?'on':''}" onclick="setWater(${i+1})" aria-label="vaso ${i+1}"></button>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Cada vaso = 250 ml. Soda e infusiones sin azúcar también suman.</div></div>`;
