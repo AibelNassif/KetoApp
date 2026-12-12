@@ -11,3 +11,4 @@ node_modules
 *.pdf
 plan-keto.json
 data.js
+.github

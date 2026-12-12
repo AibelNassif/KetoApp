@@ -1,0 +1,18 @@
+# Cloudflare no se entera solo de los cambios: este paso le avisa con un Deploy Hook en cada push a main.
+# Configuración: en Cloudflare (ketoapp → Settings → Builds → Deploy Hooks) creá un hook para main
+# y guardá su URL en GitHub como secreto del repo CF_DEPLOY_HOOK.
+name: Publicar en Cloudflare
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar build en Cloudflare
+        env:
+          HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Falta el secreto CF_DEPLOY_HOOK"; exit 1; fi
+          curl -fsS -X POST "$HOOK"
