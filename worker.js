@@ -1,3 +1,4 @@
+import { pushApi, runReminders } from './push.mjs';
 // Candado de KetoDuo (Cloudflare Worker con archivos estáticos): pide una clave una sola vez por dispositivo.
 // La clave se configura en Cloudflare como secreto CLAVE (nunca en el repo).
 // Protege todo (los sprites no se pueden redistribuir) salvo el ícono y el manifest,
@@ -128,6 +129,7 @@ async function gate(request, env) {
     if (p === '/api/sync' && request.method === 'POST') return sync(request, env);
     if (p === '/api/chat' && request.method === 'POST') return chat(request, env);
     if (p === '/api/docs') return docsApi(request, env);
+    if (p.startsWith('/api/push/')) return pushApi(request, env);
     return env.ASSETS.fetch(request); };
   const url = new URL(request.url);
   if (PUBLIC.test(url.pathname)) return next();
@@ -146,4 +148,8 @@ async function gate(request, env) {
   return page(false);
 }
 
-export default { fetch: (request, env) => gate(request, env) };
+export default {
+  fetch: (request, env) => gate(request, env),
+  // recordatorios: Cloudflare llama esto cada 5 minutos (triggers.crons en wrangler.jsonc)
+  scheduled: (event, env, ctx) => ctx.waitUntil(runReminders(env, event.scheduledTime)),
+};

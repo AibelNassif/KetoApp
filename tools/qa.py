@@ -94,6 +94,10 @@ async def main():
         check(await pb.evaluate(f"S.log['b|{TODAY}'].cheers") == 1, 'el aliento de Aibel le llega a Brenda')
         check(await pb.evaluate(f"!!S.log['a|{TODAY}']?.meals?.DESAYUNO"), 'Brenda ve el desayuno de Aibel')
         check(await pb.evaluate("S.gems.b") <= 300, f'las gemas de Brenda no vuelven atrás ({await pb.evaluate("S.gems.b")})')
+        # recordatorios: tarjeta de avisos push y clave VAPID del servidor
+        await pa.evaluate("go('mas');moreTab='recor';render()"); await pa.wait_for_timeout(300)
+        check(await pa.is_visible('text=Avisos en este celular'), 'aparece la tarjeta de avisos push')
+        check(await pa.evaluate("fetch('/api/push/key').then(r=>r.json()).then(j=>j.key.length)") == 87, 'el servidor da su clave de avisos')
         # consultas con la IA de prueba
         await pa.evaluate("go('mas');moreTab='chat';render()"); await pa.wait_for_timeout(1200)
         if await pa.is_visible('text=Agregar el plan de la nutri'): await pa.click('text=Agregar el plan de la nutri'); await pa.wait_for_timeout(1500)

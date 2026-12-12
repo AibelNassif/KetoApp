@@ -588,7 +588,7 @@ function exportICS(){
 let lastNotif = '';
 setInterval(() => { const now = new Date(); const hm = pad2(now.getHours())+':'+pad2(now.getMinutes()); if (hm===lastNotif) return;
   S.rem.filter(r => r.on && r.h===hm && (r.dow==null || r.dow===now.getDay())).forEach(r => { lastNotif = hm; toast('⏰ '+r.t);
-    if ('Notification' in window && Notification.permission==='granted'){ navigator.serviceWorker?.ready.then(reg=>reg.showNotification('KetoDuo', {body:r.t, icon:'icon.svg'})).catch(()=>new Notification('KetoDuo',{body:r.t})); } }); }, 20000);
+    if ('Notification' in window && Notification.permission==='granted' && localStorage.getItem('ketoduo_push')!=='1'){ navigator.serviceWorker?.ready.then(reg=>reg.showNotification('KetoDuo', {body:r.t, icon:'icon.svg'})).catch(()=>new Notification('KetoDuo',{body:r.t})); } }); }, 20000);
 function pad2(n){ return String(n).padStart(2,'0'); }
 function morePerfil(){
   return ['a','b'].map(k=>{ const p = P(k); return `<div class="card"><h3>Perfil ${k==='a'?1:2}</h3>
@@ -632,5 +632,6 @@ render();
 <script src="v3.js"></script>
 <script src="sync.js"></script>
 <script src="chat.js"></script>
+<script src="avisos.js"></script>
 </body>
 </html>

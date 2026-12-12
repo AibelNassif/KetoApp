@@ -3,6 +3,7 @@
 .gitignore
 .assetsignore
 worker.js
+push.mjs
 wrangler.jsonc
 tools
 node_modules
