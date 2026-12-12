@@ -232,6 +232,7 @@ function drawAte(){
     h += `<input id="ateQ" type="search" placeholder="Buscá: huevo, palta, queso…" value="${esc(ateQ)}" oninput="ateQ=this.value;drawAteResults()" style="margin-top:8px">
       <div id="ateRes">${ateResults(res, veg)}</div>`;
   }
+  h += `<button class="btn sm ghost" style="margin-top:10px" onclick="ateDone();moreTab='chat';go('mas')">💬 ¿Dudás si se puede? Preguntá</button>`;
   h += `<div class="row" style="margin-top:14px"><button class="btn ghost" onclick="ateFree()">No está en la lista</button><span class="grow"></span><button class="btn pri" onclick="ateDone()">Listo</button></div>`;
   $('#sheetPan').innerHTML = h;
 }

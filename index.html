@@ -65,7 +65,9 @@ input[type=text],input[type=search],input[type=number],input[type=date],input[ty
 .vegT .chk.on{background:var(--veg);border-color:var(--veg)}
 .meal .lbl{font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--mute)}
 .meal.done .txt{opacity:.55;text-decoration:line-through}
-.meal.alt .txt{opacity:.5}.meal.alt .txt::before{content:'Plan: '}.ate{margin-top:8px;padding:10px;border-radius:12px;background:var(--bg2)}
+.meal.alt .txt{opacity:.5}.meal.alt .txt::before{content:'Plan: '}.chat{display:flex;flex-direction:column;gap:8px;margin-top:12px}.bub{max-width:88%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.bub.user{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:6px}.bub.assistant{align-self:flex-start;background:var(--bg2);border-bottom-left-radius:6px}
+.ate{margin-top:8px;padding:10px;border-radius:12px;background:var(--bg2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{font-size:12px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--gold)}
 .habits{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -527,12 +529,12 @@ function weightChart(){
 }
 
 /* ===== MÁS ===== */
-let moreTab = 'recetas', rq = '', rveg = false;
+let moreTab = 'chat', rq = '', rveg = false;
 VIEWS.mas = function(){
-  let h = `<div class="seg">${[['recetas','📖 Recetas'],['guia','📚 Guía'],['recor','⏰ Recordatorios'],['perfil','👤 Perfiles'],['datos','💾 Datos']].map(([id,t])=>`<button class="${moreTab===id?'on':''}" onclick="moreTab='${id}';render()">${t}</button>`).join('')}</div>`;
-  h += ({recetas:moreRecetas, guia:moreGuia, recor:moreRecor, perfil:morePerfil, datos:moreDatos})[moreTab]();
+  let h = `<div class="seg">${[['chat','💬 Consultas'],['recetas','📖 Recetas'],['guia','📚 Guía'],['recor','⏰ Recordatorios'],['perfil','👤 Perfiles'],['datos','💾 Datos']].map(([id,t])=>`<button class="${moreTab===id?'on':''}" onclick="moreTab='${id}';render()">${t}</button>`).join('')}</div>`;
+  h += ({chat:() => window.moreChat ? moreChat() : '', recetas:moreRecetas, guia:moreGuia, recor:moreRecor, perfil:morePerfil, datos:moreDatos})[moreTab]();
   $('#view').innerHTML = h;
-  if (moreTab==='recetas'){ const i = $('#rq'); i.focus(); i.setSelectionRange(rq.length, rq.length); }
+  if (moreTab==='recetas' && rq){ const i = $('#rq'); i.focus(); i.setSelectionRange(rq.length, rq.length); }
 };
 function moreRecetas(){
   const q = norm(rq); const list = RECIPES.filter(r => (!rveg || r.veg) && (!q || norm(r.t+' '+r.b).includes(q)));
@@ -628,5 +630,6 @@ render();
 <script src="v2.js"></script>
 <script src="v3.js"></script>
 <script src="sync.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>

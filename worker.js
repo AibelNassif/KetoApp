@@ -51,8 +51,68 @@ async function sync(request, env) {
   });
 }
 
+// ---------- consultas con IA: responde solo con los documentos cargados ----------
+const DOC_MAX = 300000, DOCS_TOTAL = 600000;
+const RULES = `Sos el asistente de KetoDuo, una app que usan Aibel (keto carnívora) y Brenda (keto vegetariana) para seguir un plan keto de una nutricionista.
+Respondé en español rioplatense, claro y corto (en general 2 a 6 oraciones o una lista breve).
+Reglas:
+- Basate SOLO en los documentos de abajo. Si la respuesta no está ahí, decilo ("eso no lo dicen tus documentos") y sugerí consultarlo con la nutricionista. No inventes datos, cantidades ni reglas.
+- Cuando uses algo de un documento, nombrá de cuál salió entre corchetes, por ejemplo [Guía del plan].
+- Si un documento contradice a otro, priorizá lo que dice el plan de la nutricionista y avisá la diferencia.
+- Para "¿puedo comer X?": respondé sí / no / con moderación según los documentos, y por qué. Tené en cuenta si la persona es vegetariana.
+- No des diagnósticos ni indicaciones médicas; ante síntomas o medicación, que consulte a su médico o nutricionista.`;
+
+async function docsText(env){
+  const { results } = await env.DB.prepare('SELECT id, title, text FROM docs ORDER BY id').all();
+  return results.map(d => `<documento titulo="${d.title.replace(/"/g, "'")}">\n${d.text}\n</documento>`).join('\n\n');
+}
+async function docsApi(request, env){
+  const url = new URL(request.url);
+  if (request.method === 'GET'){
+    const { results } = await env.DB.prepare('SELECT id, title, LENGTH(text) AS chars, added FROM docs ORDER BY id').all();
+    return json({ docs: results });
+  }
+  if (request.method === 'DELETE'){ await env.DB.prepare('DELETE FROM docs WHERE id = ?1').bind(+url.searchParams.get('id')).run(); return json({ ok: true }); }
+  if (request.method === 'POST'){
+    let b; try { b = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
+    const title = String(b.title || '').trim().slice(0, 120), text = String(b.text || '').replace(/\s+\n/g, '\n').trim();
+    if (!title || text.length < 20) return json({ error: 'Falta el título o el texto' }, 400);
+    if (text.length > DOC_MAX) return json({ error: `El documento es muy largo (${text.length} caracteres; máximo ${DOC_MAX}). Partilo en dos.` }, 413);
+    const { results } = await env.DB.prepare('SELECT COALESCE(SUM(LENGTH(text)), 0) AS n FROM docs WHERE title <> ?1').bind(title).all();
+    if (results[0].n + text.length > DOCS_TOTAL) return json({ error: 'No entra: entre todos los documentos superan el máximo. Borrá alguno.' }, 413);
+    await env.DB.batch([env.DB.prepare('DELETE FROM docs WHERE title = ?1').bind(title),
+      env.DB.prepare('INSERT INTO docs (title, text, added) VALUES (?1, ?2, ?3)').bind(title, text, Date.now())]);
+    return json({ ok: true });
+  }
+  return json({ error: 'método' }, 405);
+}
+async function chat(request, env){
+  if (!env.ANTHROPIC_API_KEY) return json({ error: 'Falta configurar el secreto ANTHROPIC_API_KEY en Cloudflare.' }, 500);
+  let b; try { b = await request.json(); } catch { return json({ error: 'json inválido' }, 400); }
+  const msgs = (Array.isArray(b.messages) ? b.messages : []).slice(-12)
+    .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'sin pregunta' }, 400);
+  const docs = await docsText(env);
+  const ctx = String(b.context || '').slice(0, 4000);
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: 900,
+      system: [{ type: 'text', text: RULES },
+        { type: 'text', text: docs ? `Documentos:\n\n${docs}` : 'Todavía no hay documentos cargados: respondé que primero hay que cargar los documentos en Más → Consultas.', cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: `Quién pregunta y su día:\n${ctx}` }],
+      messages: msgs }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return json({ error: d.error?.message || `Error de la IA (${r.status})` }, 502);
+  return json({ text: (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() });
+}
+
 async function gate(request, env) {
-  const next = () => new URL(request.url).pathname === '/api/sync' && request.method === 'POST' ? sync(request, env) : env.ASSETS.fetch(request);
+  const next = () => { const p = new URL(request.url).pathname;
+    if (p === '/api/sync' && request.method === 'POST') return sync(request, env);
+    if (p === '/api/chat' && request.method === 'POST') return chat(request, env);
+    if (p === '/api/docs') return docsApi(request, env);
+    return env.ASSETS.fetch(request); };
   const url = new URL(request.url);
   if (PUBLIC.test(url.pathname)) return next();
   if (!env.CLAVE) return new Response('Falta configurar el secreto CLAVE en Cloudflare.', { status: 500 });
