@@ -103,12 +103,18 @@ window.buyFreeze = k => { if (S.gems[k]<30) return; S.gems[k]-=30; S.freeze[k]=(
 window.gift = k => { if (S.gems[k]<20) return; S.gems[k]-=20; const key = other(k)+'|'+todayISO(); S.gifts[key]=(S.gifts[key]||0)+1; save(); toast(`🎁 Regalo enviado a ${P(other(k)).name}`); confetti(); render(); };
 
 /* ---- recetas: coincidencia más estricta (evita que "Ensalada 1000" matchee cualquier ensalada) ---- */
-findRecipes = function(text){
-  const t = norm(text), raw = text.toLowerCase();
-  return RECIPES.filter(r => { const w = norm(r.t).split(/\s+/).filter(x=>x.length>2 && !STOP.has(x)).slice(0,3);
-    if (!w.length) return false;
-    if (w.length < 2 || /\d/.test(r.t)) return raw.includes(r.t.toLowerCase().replace(/[:.]+$/,''));
-    return w.every(x => t.includes(x.slice(0, Math.max(4, x.length-1)))); }).slice(0,3);
+findRecipes = function(text, stage){
+  const t = norm(text), raw = text.toLowerCase(), seen = new Map();
+  const esc_ = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  RECIPES.forEach(r => { const w = norm(r.t).split(/\s+/).filter(x=>x.length>2 && !STOP.has(x)).slice(0,3);
+    if (!w.length) return;
+    let hit;
+    if (w.length < 2 || /\d/.test(r.t)) hit = raw.includes(r.t.toLowerCase().replace(/[:.]+$/,''));
+    else hit = new RegExp(w.map(x => esc_(x.slice(0, Math.max(4, x.length-1)))).join('\\w*(?:\\s+\\S+){0,2}?\\s+')).test(t);
+    if (!hit) return;
+    const key = norm(r.t).slice(0, 18), prev = seen.get(key);
+    if (!prev || (stage && !prev.s.includes(stage) && r.s.includes(stage))) seen.set(key, r); });
+  return [...seen.values()].slice(0,3);
 };
 
 /* ---- navegación: Misiones entra, Heladera pasa a Compras ---- */
@@ -155,17 +161,24 @@ function mystery(k){
 const _plan = VIEWS.plan;
 VIEWS.plan = function(){
   _plan();
-  const map = new Map();
-  ['a','b'].forEach(k => next7(k).forEach(({meals}) => Object.values(meals).forEach(txt => findRecipes(txt).forEach(r => {
-    const e = map.get(r.id) || {r, n:0, who:new Set()}; e.n++; e.who.add(k); map.set(r.id, e); }))));
-  const list = [...map.values()].sort((x,y) => y.n-x.n).slice(0,10);
-  $('#view').insertAdjacentHTML('beforeend', `<div class="card"><h3>🍳 Meal prep: próximos 7 días</h3>
-    <div class="small muted" style="margin-bottom:6px">Preparaciones que se repiten. Cocinándolas el domingo, resuelven la semana.</div><div class="list">
-    ${list.map(e=>`<div class="it"><div class="grow" onclick="openRecipe(${e.r.id})"><b>${esc(e.r.t)}</b><div class="small muted">${e.n} ${e.n>1?'veces':'vez'} · ${e.who.size>1?'🤝 los dos':esc(P([...e.who][0]).emoji+' '+P([...e.who][0]).name)}</div></div><button class="btn sm" onclick="addRecipeToShop(${e.r.id})">🛒</button></div>`).join('') || '<div class="muted small">No hay recetas vinculadas en los próximos días.</div>'}
-    </div></div>`);
+  const map = new Map(), MLN = {DESAYUNO:'desayuno', ALMUERZO:'almuerzo', MERIENDA:'merienda', 'MERIENDA/CENA':'merienda/cena', CENA:'cena'};
+  ['a','b'].forEach(k => next7(k).forEach(({meals, stage, date}) => Object.entries(meals).forEach(([ml, txt]) => {
+    const rs = findRecipes(txt, stage);
+    const add = (id, name, r) => { const e = map.get(id) || {id, name, r, when:[]}; e.when.push({k, date, ml}); map.set(id, e); };
+    if (rs.length) rs.forEach(r => add('r'+r.id, r.t, r));
+    else String(txt).split(/(?<=\))\s*|[.+]\s+/).filter(s => /ver receta|\(receta\)/i.test(s)).forEach(s => {
+      const n = s.replace(/\(?\s*(ver )?receta\s*\)?/ig, '').replace(/[.:,\s]+$/, '').trim(); if (n.length > 3) add('t'+norm(n), n, null); }); })));
+  const list = [...map.values()].sort((x,y) => y.when.length - x.when.length || x.when[0].date.localeCompare(y.when[0].date));
+  const whenTxt = e => ['a','b'].map(k => { const w = e.when.filter(x => x.k === k); if (!w.length) return '';
+    return `${esc(P(k).emoji+' '+P(k).name)}: ${w.map(x => `${fmtDate(x.date).replace(/\.$/,'')} (${MLN[x.ml]||x.ml.toLowerCase()})`).join(', ')}`; }).filter(Boolean).join('<br>');
+  $('#view').insertAdjacentHTML('beforeend', `<div class="card"><h3>🍳 Para cocinar esta semana</h3>
+    <div class="small muted" style="margin-bottom:6px">Las preparaciones de sus menús de los próximos 7 días, según la etapa de cada uno. Las que se repiten conviene cocinarlas juntas.</div><div class="list">
+    ${list.map(e=>`<div class="it"><div class="grow" ${e.r ? `onclick="openRecipe(${e.r.id})"` : ''}><b>${esc(e.name)}</b>${e.when.length>1?` <span class="pill">${e.when.length} veces</span>`:''}<div class="small muted">${whenTxt(e)}</div>${e.r ? '' : '<div class="small muted">No encontré la receta en el recetario.</div>'}</div>${e.r ? `<button class="btn sm" aria-label="Agregar ingredientes de ${esc(e.name)} a compras" onclick="addRecipeToShop(${e.r.id})">🛒</button>` : ''}</div>`).join('') || '<div class="muted small">Esta semana no hay preparaciones con receta.</div>'}
+    </div><button class="btn" style="margin-top:12px;width:100%" onclick="S.shopMode='menu';go('compras')">🛒 Ver qué comprar para esta semana</button></div>`);
 };
-function next7(k){ const out = []; const d0 = Math.max(dayOf(k),1);
-  for (let i=0;i<7;i++){ const d = d0+i; if (d>14) break; out.push(mealsFor(k, P(k).stage, d)); } return out; }
+function next7(k){ const out = [], st = P(k).stage, d0 = Math.max(dayOf(k),1);
+  for (let i=0;i<7;i++){ let d = d0+i, s = st; if (d > 14){ s = st + 1; d -= 14; } if (s > 6) break;
+    out.push({...mealsFor(k, s, d), stage:s, day:d, date: addDays(todayISO(), Math.max(1-dayOf(k),0) + i)}); } return out; }
 
 /* ---- COMPRAS: desde el menú · listas de la nutri · heladera ---- */
 const ING = [

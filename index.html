@@ -328,7 +328,7 @@ VIEWS.hoy = function(){
     h += `<div class="card"><h3>💡 Importante hoy</h3>${tips.length > 1 ? `<ol class="tips small">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<div class="small">${esc(info)}</div>`}</div>`; }
   h += `<div class="card ${p.diet}T"><h3>🍽️ Comidas <span class="pill ${p.diet}" style="margin-left:auto">${sc.mealsDone}/${sc.mealN}</span></h3>`;
   Object.entries(meals).forEach(([ml, txt]) => {
-    const on = !!l.meals[ml]; const rs = findRecipes(txt), alt = !on && l.ate?.[ml]?.length;
+    const on = !!l.meals[ml]; const rs = findRecipes(txt, p.stage), alt = !on && l.ate?.[ml]?.length;
     h += `<div class="meal ${on?'done':''} ${alt?'alt':''}">
       <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
       <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
@@ -545,7 +545,7 @@ function moreRecetas(){
 }
 function openRecipe(id){ const r = RECIPES.find(x=>x.id===id);
   $('#sheetPan').innerHTML = `<div class="row"><h2 class="grow">${esc(r.t)}</h2><button class="x" onclick="closeSheet()">✕</button></div>
-  <div class="row small" style="gap:6px;margin:8px 0"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">Etapa ${r.s.join(', ')}</span></div>
+  <div class="row small" style="gap:6px;margin:8px 0"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">En el recetario de la etapa ${r.s.join(', ')}</span></div>
   <pre>${esc(r.b)}</pre><button class="btn" style="margin-top:14px" onclick="addRecipeToShop(${r.id})">🛒 Agregar ingredientes a Extras</button>`;
   $('#sheet').classList.add('show'); }
 function closeSheet(){ $('#sheet').classList.remove('show'); }
