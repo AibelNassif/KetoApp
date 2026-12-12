@@ -7,7 +7,7 @@ const CK = 'ketoduo_chat', PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10
 let CH = []; try { CH = JSON.parse(localStorage.getItem(CK) || '[]'); } catch(e){}
 let docs = null, docsErr = '', busy = false, draft = '', docBusy = '';
 const keep = () => { try { localStorage.setItem(CK, JSON.stringify(CH.slice(-40))); } catch(e){} };
-const PLAN_TITLE = 'Plan de la nutricionista';
+const PLAN_TITLE = 'Plan de la nutricionista', GUIDE_TITLE = 'Guía keto basada en evidencia (KetoDuo)';
 const SUGG = ['¿Puedo comer maní?', '¿Qué hago si tengo hambre a la tarde?', '¿Puedo tomar alcohol?', '¿Cómo hago el ayuno?'];
 
 async function api(path, opt = {}){
@@ -50,6 +50,7 @@ window.moreChat = function(){
     ${docBusy ? `<div class="small" style="margin-top:8px">${esc(docBusy)}</div>` : ''}
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
       ${docs && !docsErr && !hasPlan ? `<button class="btn sm pri" onclick="docAddPlan()">Agregar el plan de la nutri</button>` : ''}
+      ${docs && !docsErr && !docs.some(d => d.title === GUIDE_TITLE) ? `<button class="btn sm" onclick="docAddGuide()">Agregar la guía keto con evidencia</button>` : ''}
       <label class="btn sm" style="display:inline-flex;align-items:center">Agregar PDF<input type="file" accept="application/pdf,.pdf" hidden onchange="docAddPdf(this.files[0]);this.value=''"></label>
       <button class="btn sm" onclick="docAddText()">Pegar texto</button></div>
     <div class="small muted" style="margin-top:8px">Los documentos son de los dos y quedan privados en tu Cloudflare.</div></div>`;
@@ -74,6 +75,7 @@ async function addDoc(title, text){
   docBusy = ''; await loadDocs();
 }
 window.docAddPlan = () => addDoc(PLAN_TITLE, planText());
+window.docAddGuide = async () => { try { const r = await fetch('guia-keto.txt', {credentials:'same-origin'}); if (!r.ok) throw 0; addDoc(GUIDE_TITLE, await r.text()); } catch(e){ toast('No pude cargar la guía'); } };
 window.docDel = async id => { const d = docs.find(x => x.id === id); if (!confirm(`¿Borrar “${d?.title}”? La IA deja de usarlo.`)) return;
   try { await api('/api/docs?id=' + id, {method:'DELETE'}); } catch(e){ toast(e.message); } loadDocs(); };
 window.docAddText = () => askSheet({title:'Pegar texto', note:'Pegá el texto de una página o artículo confiable. En la primera línea poné el título.', onOk: v => {
