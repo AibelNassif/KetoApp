@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Disparar build en Cloudflare
         env:
-          HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+          HOOK: ${{ secrets.CF_DEPLOY_HOOK || vars.CF_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then echo "Falta el secreto CF_DEPLOY_HOOK"; exit 1; fi
           curl -fsS -X POST "$HOOK"
