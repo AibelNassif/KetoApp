@@ -282,8 +282,10 @@ function checkAch(k){
 
 /* ===== recipes ===== */
 const NON_VEG = /pollo|carne|jam[oó]n|at[uú]n|merluza|pescado|cerdo|panceta|lomo|bife|costill|asado|salm[oó]n|bondiola|chorizo|molida|cuadril|peceto|pat[eé]/i;
-const RECIPES = D.recipes.filter(r => r.t.length>3 && !/^(recetas|otras recetas|d[ií]a \d+)$/i.test(r.t) && r.b.length>30)
-  .map((r,i) => ({...r, id:i, veg: !NON_VEG.test(r.t+' '+r.b)}));
+// todas las recetas (id = posición en el plan); las que tienen título genérico ("Día 2") toman el de su primera sección
+const RECIPES = D.recipes.map((r,i) => ({...r, id:i, t0:r.t})).filter(r => r.b.length>30).map(r => {
+    if (r.t.trim().length<=3 || /^(recetas|otras recetas|d[ií]a \d+)$/i.test(r.t.trim())){ const h = r.b.split('\n').find(l => /[A-ZÁÉÍÓÚÑ]{4}/.test(l) && l===l.toUpperCase()); if (!h) return null; r.t = cap(h.trim()); }
+    return {...r, veg: !NON_VEG.test(r.t+' '+r.b)}; }).filter(Boolean);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,' ');
 const STOP = new Set(['de','con','y','a','la','el','al','en','los','las','del','o','ver','receta']);
 function findRecipes(text){
@@ -556,7 +558,7 @@ function moreRecetas(){
 }
 function openRecipe(id){ const r = RECIPES.find(x=>x.id===id), rh = recipeHTML(r);
   $('#sheetPan').innerHTML = `<div class="row"><h2 class="grow">${esc(rh.title)}</h2><button class="x" aria-label="Cerrar" onclick="closeSheet()">✕</button></div>
-  <div class="row small" style="gap:6px;margin:8px 0"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">En el recetario de la etapa ${r.s.join(', ')}</span></div>
+  <div class="row small" style="gap:6px;margin:8px 0;flex-wrap:wrap"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">Etapa ${r.s.join(', ')}</span>${rh.por ? `<span class="pill">🍽️ ${esc(rh.por)}</span>` : ''}</div>
   <div class="rcp">${rh.html}</div><button class="btn" style="margin-top:14px;width:100%" onclick="addRecipeToShop(${r.id})">🛒 Agregar ingredientes a la lista de compras</button>`;
   $('#sheet').classList.add('show'); }
 function closeSheet(){ $('#sheet').classList.remove('show'); }
@@ -638,6 +640,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ if (viewDate!==todayISO() && S.tab==='hoy'){} render(); } });
 render();
 </script>
+<script src="curadas.js"></script>
 <script src="v2.js"></script>
 <script src="v3.js"></script>
 <script src="sync.js"></script>

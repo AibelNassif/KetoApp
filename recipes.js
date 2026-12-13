@@ -3,6 +3,8 @@
    ingredientes, pasos numerados, notas y tips, y se muestra como tarjeta. También sirve para la lista de compras. */
 const VERB_RE = /^(una vez|en (un|una|el|la|el) |cocin|mezcl|coloc|hornea|llev[aá]|agreg|bat[ií]|servi|unir|une |desmold|herv|colar|condiment|calent|cort|picar|pic[aá] |salte|prepar|untar|esper|form[aáe]|enfri|rallar|lavar|pelar|licu|dilu|dej[aá]|retir|espolvore|gratin|rehog|pis[aá]|rellen|volc|sac[aá]|tap[aá]|dor[aá]|derret|incorpor|integr|amas|estir|proces|reserv|tost|marin|asar|cocer|fre[ií]r|sumerg|repart|distribu|acompa|decor)/i;
 function parseRecipe(r){
+  if (r.cur){ const c = r.cur; return {title: c.t, est: !!c.est, por: c.por || '', veg: c.veg, tips: c.tips || [], notes: c.notas || [],
+    sections: c.sec.map(s => ({title: s.t || '', por: s.por || '', ing: s.ing, steps: s.pasos, notes: []}))}; }
   let lines = String(r.b || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
   lines = lines.filter((l, i) => l !== lines[i - 1]); // líneas repetidas por el PDF
   const letters = lines.join('').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, ''), allCaps = letters.length > 20 && letters.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length / letters.length > .7;
@@ -65,12 +67,15 @@ function ingHTML(t){
 function recipeHTML(r){
   const p = parseRecipe(r);
   let h = '';
+  if (!p.est && p.sections.some(s => s.ing.some(x => /\(sugerido\)/.test(x)))) h += `<div class="small muted" style="margin-bottom:8px">Lo que dice “sugerido” no figura en el recetario: es una cantidad que propone KetoDuo.</div>`;
   p.sections.forEach((s, i) => {
     if (s.title) h += `<h4 class="rsec">${esc(s.title)}</h4>`;
+    if (s.por) h += `<div class="small muted" style="margin:-4px 0 8px">🍽️ ${esc(s.por)}</div>`;
     if (s.ing.length) h += `<div class="rc-ing"><div class="lbl">INGREDIENTES${i === 0 && p.est ? ' · ESTIMADOS POR PORCIÓN' : ''}</div>${i === 0 && p.est ? '<div class="small muted" style="margin-top:2px">El recetario no trae la lista: son cantidades sugeridas para una porción.</div>' : ''}<ul>${s.ing.map(x => `<li>${ingHTML(x)}</li>`).join('')}</ul></div>`;
     if (s.steps.length) h += `<div class="lbl" style="margin:12px 0 6px">PREPARACIÓN</div><ol class="rsteps">${s.steps.map((x, j) => `<li><span class="n">${j + 1}</span><p>${esc(x)}</p></li>`).join('')}</ol>`;
     if (s.notes.length) h += s.notes.map(x => `<p class="rnote">${esc(x)}</p>`).join('');
   });
+  if (p.notes?.length) h += p.notes.map(x => `<p class="rnote">${esc(x)}</p>`).join('');
   if (p.tips.length) h += p.tips.map(x => `<div class="tipbox">💡 ${esc(x)}</div>`).join('');
-  return {title: p.title, html: h || `<pre>${esc(r.b)}</pre>`};
+  return {title: p.title, por: p.por || '', html: h || `<pre>${esc(r.b)}</pre>`};
 }

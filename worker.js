@@ -157,11 +157,12 @@ async function chat(request, env){
 }
 
 async function gate(request, env) {
-  const next = () => { const p = new URL(request.url).pathname;
+  const next = async () => { const p = new URL(request.url).pathname;
     if (p === '/api/sync' && request.method === 'POST') return sync(request, env);
     if (p === '/api/chat' && request.method === 'POST') return chat(request, env);
     if (p === '/api/ate' && request.method === 'POST') return ateParse(request, env);
     if (p === '/api/docs') return docsApi(request, env);
+    if (p === '/api/recetas-key'){ const row = env.DB ? await env.DB.prepare("SELECT v FROM config WHERE k = 'recetas_key'").first() : null; return json(row ? { key: row.v } : { error: 'sin clave' }, row ? 200 : 404); }
     if (p.startsWith('/api/push/')) return pushApi(request, env);
     return env.ASSETS.fetch(request); };
   const url = new URL(request.url);
