@@ -26,7 +26,7 @@ async def main():
     await pg.click('text=Descartar'); await pg.click('text=Listo'); await pg.wait_for_timeout(300)
     await pg.screenshot(path='/home/claude/voz2.png', full_page=True)
     # receta y compras
-    await pg.evaluate("openRecipe(RECIPES.find(r=>/verdeo/i.test(r.t)).id)"); await pg.wait_for_timeout(300); await pg.screenshot(path='/home/claude/receta.png')
+    await pg.evaluate("openRecipe(RECIPES.find(r=>/berenjena de queso/i.test(r.t)).id)"); await pg.wait_for_timeout(300); await pg.screenshot(path='/home/claude/receta.png')
     await pg.evaluate("closeSheet();S.shopMode='menu';go('compras')"); await pg.wait_for_timeout(400); await pg.screenshot(path='/home/claude/compras.png', full_page=True)
     print('ERR', errs); await b.close()
 asyncio.run(main())
