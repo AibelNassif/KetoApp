@@ -5,7 +5,7 @@
 if (!window.KETO_DATA) return;
 const KEY = 'ketoduo_sync', API = '/api/sync';
 // hasta qué profundidad se parte cada parte del estado (más profundo = menos choques entre los dos)
-const DEPTH = {profiles:2, log:3, weights:2, overrides:2, shop:3, fridge:1, seenAch:2, fast:2, gems:2, freeze:2, frozen:3, claimed:2, onb:2, pantry:2, gifts:2, granja:2};
+const DEPTH = {profiles:2, log:3, weights:2, overrides:2, shop:3, fridge:1, seenAch:2, fast:2, gems:2, freeze:2, frozen:3, claimed:2, onb:2, pantry:2, gifts:2, granja:2, mx:2};
 const PERSON_KEYS = new Set(['profiles','weights','seenAch','fast','gems','freeze','frozen','onb']), PREFIX_KEYS = new Set(['log','claimed','overrides']);
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 

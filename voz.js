@@ -73,6 +73,24 @@ function toItem(x){
   it.base = it.k != null ? {k: it.k, p: it.p, f: it.f, c: it.c, per: g} : null; return it;
 }
 const scale = (it, g) => { if (!it.base) return {...it, g}; const m = g / it.base.per; return {...it, g, k: Math.round(it.base.k * m), p: r1(it.base.p * m), f: r1(it.base.f * m), c: r1(it.base.c * m)}; };
+/* comidas cambiadas con ✏️: la IA estima sus macros una vez por texto y quedan guardadas (sincronizadas) en S.mx */
+const mxBusy = new Set(), mxFail = {};
+window.mxNeed = txt => {
+  const h = planHash(txt);
+  if (mxFail[h] >= 2) return 'No pude calcular las calorías de esta comida.';
+  if (mxBusy.has(h)) return 'Calculando calorías…';
+  mxBusy.add(h);
+  fetch('/api/ate', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({text: txt, meal: 'una comida', diet: P(S.me).diet, foods: FOODS.map(x => x.n)})})
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { const items = (j.items || []).map(toItem); if (!items.length) throw 0;
+      const t = sumItems(items); S.mx ||= {};
+      S.mx[h] = {k: Math.round(t.k), p: r1(t.p), f: r1(t.f), c: r1(t.c), ai: true, n: items.map(i => `${i.n} ${i.g} g`).join(' · ').slice(0, 300)};
+      save(); })
+    .catch(() => { mxFail[h] = (mxFail[h] || 0) + 1; })
+    .finally(() => { mxBusy.delete(h); render(); });
+  return 'Calculando calorías…';
+};
 window.vozReset = () => { review = null; busy = ''; if (rec) vozStop(); };
 window.vozToggle = i => { review.items[i].on = !review.items[i].on; };
 window.vozGrams = (i, v) => { const g = Math.max(1, Math.round(+v || 0)); review.items[i] = scale(review.items[i], g); drawAte(); };

@@ -281,7 +281,7 @@ function ateBlock(ml, l){
 }
 // resumen del día con lo anotado
 function ateDayCard(l, meals = {}){
-  const plan = Object.keys(meals).filter(m => l.meals[m]).map(m => planMacro(meals[m])).filter(Boolean);
+  const plan = Object.keys(meals).filter(m => l.meals[m]).map(m => mealMacro(meals[m])).filter(Boolean);
   const all = [...plan, ...Object.values(l.ate || {}).flat()]; if (!all.length) return '';
   const t = sumItems(all), lim = t.c <= 20 ? 'veg' : t.c <= 30 ? 'gold' : 'carn';
   return `<div class="card"><h3>📊 Tu día en números</h3>

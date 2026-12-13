@@ -345,7 +345,9 @@ VIEWS.hoy = function(){
     h += `<div class="meal ${on?'done':''} ${alt?'alt':''}">
       <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
       <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
-      <div class="txt">${esc(txt)}</div>${(() => { const pm = planMacro(txt); return pm ? `<div class="small muted" style="margin-top:2px;font-variant-numeric:tabular-nums">≈ ${pm.k} kcal · ${fmtG(pm.c)} g carbos netos</div>` : ""; })()}
+      <div class="txt">${esc(txt)}</div>${(() => { const pm = mealMacro(txt), st = 'margin-top:2px;font-variant-numeric:tabular-nums';
+        if (pm) return `<div class="small muted" style="${st}">≈ ${pm.k} kcal · ${fmtG(pm.p)} g proteína · ${fmtG(pm.c)} g carbos netos${pm.ai ? ' · estimado con IA' : ''}</div>`;
+        const w = window.mxNeed?.(txt); return w ? `<div class="small muted" style="${st}">${w}</div>` : ''; })()}
       ${rs.length?`<div class="chips">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>`:''}
       ${on ? '' : ateBlock(ml, l)}
       </div></div>`;
@@ -381,7 +383,7 @@ function askSheet({title, note = '', value = '', type = 'textarea', ok = 'Guarda
 function editMeal(k, st, d, ml){
   const key = `${k}|${st}|${d}|${ml}`, cur = mealsFor(k, st, d).meals[ml] || '';
   const set = v => { if (v.trim()==='') delete S.overrides[key]; else S.overrides[key] = v.trim(); save(); render(); };
-  askSheet({title:`Cambiar ${ml.toLowerCase()} del plan`, note:`Día ${d}. Esto cambia lo que propone el plan para este día; para anotar lo que comiste de verdad usá “Comí otra cosa”.`, value:cur,
+  askSheet({title:`Cambiar ${ml.toLowerCase()} del plan`, note:`Día ${d}. Escribila con cantidades (por ejemplo “2 huevos y 30 g de queso”) y la app calcula calorías, proteína y carbos.`, value:cur,
     extra: S.overrides[key] ? `<button class="btn ghost" id="askReset">Volver al original</button>` : '', onOk:set});
   const r = $('#askReset'); if (r) r.onclick = () => { closeSheet(); set(''); };
 }
