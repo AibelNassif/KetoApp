@@ -75,7 +75,7 @@ VIEWS.misiones = function(){
     ${done>=MONTH_GOAL?`<button class="btn pri" style="margin-top:10px" onclick="claimMonth()">🏆 Reclamar premio del mes</button>`:''}</div></div>`;
   h += `<div class="card"><div class="row"><b class="grow">MISIONES DIARIAS · ${esc(P(k).name)}</b><span class="muted small">⏱ ${hrs} h</span></div>`;
   dailyFor(k,t).forEach(m => { const v = Math.min(m.v(k,t), m.goal), key = ckey(k,t,m.id), got = S.claimed[key];
-    h += misRow(m.t, v, m.goal, got, `claim('${k}','${t}','${m.id}',5)`, 5); });
+    h += misRow(m.t, v, m.goal, got, `claim('${k}','${t}','${m.id}',5)`, 5, m.id==='chia' && window.recipeById?.(100) ? `<button class="linkbtn" onclick="openRecipe(100)">Ver cómo se hace</button>` : ''); });
   h += `</div><div class="card"><b>MISIONES ESPECIALES</b><div class="small muted">Se renuevan cada lunes</div>`;
   const wk = weekStart(t);
   SPECIAL.forEach(m => { const v = Math.min(m.v(k), m.goal), got = S.claimed[ckey(k,'w'+wk,m.id)];
@@ -83,9 +83,9 @@ VIEWS.misiones = function(){
   h += `</div>` + storeCard(k);
   $('#view').innerHTML = h;
 };
-function misRow(t, v, goal, got, fn, gems){
+function misRow(t, v, goal, got, fn, gems, extra=''){
   const ready = v>=goal && !got;
-  return `<div class="mis"><div class="grow"><b>${esc(t)}</b><div class="mbar"><i style="width:${Math.min(v/goal*100,100)}%;${v?'min-width:20px':''}"></i><span>${v} / ${goal}</span></div></div>
+  return `<div class="mis"><div class="grow"><b>${esc(t)}</b>${extra}<div class="mbar"><i style="width:${Math.min(v/goal*100,100)}%;${v?'min-width:20px':''}"></i><span>${v} / ${goal}</span></div></div>
     <button class="chest ${got?'done':ready?'ready':''}" ${ready?`onclick="${fn}"`:'disabled'} title="${gems} gemas">${got?'✅':'🎁'}</button></div>`;
 }
 window.claim = claim;

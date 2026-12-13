@@ -101,3 +101,7 @@ h2 + .gp, .row > .gp:last-child{border:1px solid var(--line);background:var(--ca
 html[data-theme=dark] .mm .scene{background:linear-gradient(#1d2a47,#2b3a5c 70%,var(--card) 70%)}
 html[data-theme=dark] .mm h2,html[data-theme=dark] .mm .left{color:var(--ink)}
 html[data-theme=dark] .feel button.on{background:#2e2414}
+
+/* enlace de texto (p. ej. "Cómo se hace el licuado de chía") */
+.linkbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mis .linkbtn{min-height:32px;padding:2px 0;font-size:13px}

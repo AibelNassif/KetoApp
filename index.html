@@ -356,7 +356,7 @@ VIEWS.hoy = function(){
   h += `<div class="card"><h3>💧 Agua <span class="small muted" style="margin-left:auto">${(l.water*0.25).toFixed(2).replace('.',',')} L / 3 L</span></h3>
     <div class="water">${Array.from({length:WATER_GOAL},(_,i)=>`<button class="${i<l.water?'on':''}" onclick="setWater(${i+1})" aria-label="vaso ${i+1}"></button>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Cada vaso = 250 ml. Soda e infusiones sin azúcar también suman.</div></div>`;
-  h += `<div class="card"><h3>✅ Hábitos</h3><div class="habits">${HABITS.map(x=>`<button class="habit ${l.h[x.id]?'on':''}" onclick="toggleH('${x.id}')"><b>${x.ico}</b><span>${x.t}<br><small class="muted">+${x.xp} XP</small></span></button>`).join('')}</div>
+  h += `<div class="card"><h3>✅ Hábitos</h3><div class="habits">${HABITS.map(x=>`<button class="habit ${l.h[x.id]?'on':''}" onclick="toggleH('${x.id}')"><b>${x.ico}</b><span>${x.t}<br><small class="muted">+${x.xp} XP</small></span></button>`).join('')}</div>${window.recipeById?.(100) ? `<button class="linkbtn" style="margin-top:10px" onclick="openRecipe(100)">🌱 Cómo se hace el licuado de chía</button>` : ''}
     ${ej?`<details style="margin-top:10px"><summary>🏃 Ejercicio de hoy</summary><div class="small muted">${esc(ej)}</div></details>`:''}</div>`;
   h += fastCard(k);
   h += `<div class="card"><h3>${esc(P(o).emoji)} ${esc(P(o).name)} hoy</h3>
@@ -553,12 +553,12 @@ function moreRecetas(){
   const q = norm(rq); const list = RECIPES.filter(r => (!rveg || r.veg) && (!q || norm(r.t+' '+r.b).includes(q)));
   return `<div class="card"><input type="text" id="rq" placeholder="Buscar receta o ingrediente…" value="${esc(rq)}" oninput="rq=this.value;render()">
     <label class="row small" style="margin-top:8px"><input type="checkbox" ${rveg?'checked':''} onchange="rveg=this.checked;render()"> Solo aptas vegetariana</label></div>
-    <div class="card"><div class="list">${list.map(r=>`<div class="it" onclick="openRecipe(${r.id})"><div class="grow"><b>${esc(r.t)}</b><div class="small muted">Etapa ${r.s.join(', ')}</div></div><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'🥑':'🥩'}</span></div>`).join('')||'<div class="muted">Nada encontrado.</div>'}</div></div>
+    <div class="card"><div class="list">${list.map(r=>`<div class="it" onclick="openRecipe(${r.id})"><div class="grow"><b>${esc(r.t)}</b><div class="small muted">${r.cur?.x ? 'Todas las etapas' : 'Etapa '+r.s.join(', ')}</div></div><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'🥑':'🥩'}</span></div>`).join('')||'<div class="muted">Nada encontrado.</div>'}</div></div>
     <details class="card"><summary>🐣 Recetario de Pascuas (${D.pascuas.length} páginas)</summary>${D.pascuas.map(p=>`<pre class="small muted" style="white-space:pre-wrap;border-top:1px solid var(--line);padding-top:8px">${esc(p)}</pre>`).join('')}</details>`;
 }
 function openRecipe(id){ const r = RECIPES.find(x=>x.id===id), rh = recipeHTML(r);
   $('#sheetPan').innerHTML = `<div class="row"><h2 class="grow">${esc(rh.title)}</h2><button class="x" aria-label="Cerrar" onclick="closeSheet()">✕</button></div>
-  <div class="row small" style="gap:6px;margin:8px 0;flex-wrap:wrap"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">Etapa ${r.s.join(', ')}</span>${rh.por ? `<span class="pill">🍽️ ${esc(rh.por)}</span>` : ''}</div>
+  <div class="row small" style="gap:6px;margin:8px 0;flex-wrap:wrap"><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'Apta vegetariana':'Con carne/pescado'}</span><span class="pill">${r.cur?.x ? 'Todas las etapas' : 'Etapa '+r.s.join(', ')}</span>${rh.por ? `<span class="pill">🍽️ ${esc(rh.por)}</span>` : ''}</div>
   <div class="rcp">${rh.html}</div><button class="btn" style="margin-top:14px;width:100%" onclick="addRecipeToShop(${r.id})">🛒 Agregar ingredientes a la lista de compras</button>`;
   $('#sheet').classList.add('show'); }
 function closeSheet(){ $('#sheet').classList.remove('show'); }

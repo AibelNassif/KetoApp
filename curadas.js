@@ -6,11 +6,16 @@ if (!window.KETO_DATA) return;
 const KEY = 'ketoduo_recetas';
 function apply(list){
   let n = 0;
-  list.forEach(c => { const r = RECIPES.find(x => x.id === c.i); if (!r || r.t0 !== c.o) return; r.cur = c; r.t = c.t; r.veg = c.veg; n++; });
+  const stages = [...new Set(RECIPES.flatMap(r => r.s))].sort();
+  list.forEach(c => {
+    if (c.x && !RECIPES.some(x => x.id === c.i))   // recetas que el plan tiene fuera del recetario (p. ej. el licuado de chía de la guía)
+      RECIPES.unshift({id: c.i, t0: c.o, t: c.t, s: stages, b: c.sec.flatMap(s => s.ing).join('\n')});
+    const r = RECIPES.find(x => x.id === c.i); if (!r || r.t0 !== c.o) return; r.cur = c; r.t = c.t; r.veg = c.veg; n++; });
   return n;
 }
 let cached = null; try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){}
 if (cached?.list) apply(cached.list);
+window.recipeById = id => RECIPES.find(r => r.id === id && r.cur);
 const unb64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
 async function refresh(){
   try {
