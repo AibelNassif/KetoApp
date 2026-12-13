@@ -106,7 +106,9 @@ async def main():
         check(await pa.evaluate("document.querySelectorAll('.bub.assistant').length") >= 1, 'el chat responde')
         # plan: lista de la semana sin recetas de otra etapa por error
         await pa.evaluate("go('plan')"); await pa.wait_for_timeout(300)
-        check(await pa.is_visible('text=Para cocinar esta semana'), 'aparece la lista para cocinar')
+        check(await pa.is_visible('text=Ver el meal prep de la semana'), 'el plan lleva al meal prep')
+        await pa.evaluate("S.shopMode='menu';go('compras')"); await pa.wait_for_timeout(400)
+        check(await pa.is_visible('text=Para cocinar') and await pa.is_visible('text=Lista de compras'), 'meal prep: comidas, para cocinar y lista de compras')
         await overflow(pa, 'plan Aibel 390 oscuro')
         for p in (pa, pb): fails.extend('FALLA error JS ' + e for e in p.errs)
         await b.close()

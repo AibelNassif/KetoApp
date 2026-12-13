@@ -157,79 +157,25 @@ function mystery(k){
   return `<div class="card"><h3>🎰 Receta sorpresa del día</h3><div class="row"><div class="grow"><b>${esc(r.t)}</b><div class="small muted">Desbloqueada por volver 2 días. Cambia cada día.</div></div><button class="btn sm pri" onclick="openRecipe(${r.id})">Ver</button></div></div>`;
 }
 
-/* ---- PLAN: meal prep de la semana ---- */
+/* ---- PLAN: acceso al meal prep semanal (mealprep.js) ---- */
 const _plan = VIEWS.plan;
 VIEWS.plan = function(){
   _plan();
-  const map = new Map(), MLN = {DESAYUNO:'desayuno', ALMUERZO:'almuerzo', MERIENDA:'merienda', 'MERIENDA/CENA':'merienda/cena', CENA:'cena'};
-  ['a','b'].forEach(k => next7(k).forEach(({meals, stage, date}) => Object.entries(meals).forEach(([ml, txt]) => {
-    const rs = findRecipes(txt, stage);
-    const add = (id, name, r) => { const e = map.get(id) || {id, name, r, when:[]}; e.when.push({k, date, ml}); map.set(id, e); };
-    if (rs.length) rs.forEach(r => add('r'+r.id, r.t, r));
-    else String(txt).split(/(?<=\))\s*|[.+]\s+/).filter(s => /ver receta|\(receta\)/i.test(s)).forEach(s => {
-      const n = s.replace(/\(?\s*(ver )?receta\s*\)?/ig, '').replace(/[.:,\s]+$/, '').trim(); if (n.length > 3) add('t'+norm(n), n, null); }); })));
-  const list = [...map.values()].sort((x,y) => y.when.length - x.when.length || x.when[0].date.localeCompare(y.when[0].date));
-  const whenTxt = e => ['a','b'].map(k => { const w = e.when.filter(x => x.k === k); if (!w.length) return '';
-    return `${esc(P(k).emoji+' '+P(k).name)}: ${w.map(x => `${fmtDate(x.date).replace(/\.$/,'')} (${MLN[x.ml]||x.ml.toLowerCase()})`).join(', ')}`; }).filter(Boolean).join('<br>');
-  $('#view').insertAdjacentHTML('beforeend', `<div class="card"><h3>🍳 Para cocinar esta semana</h3>
-    <div class="small muted" style="margin-bottom:6px">Las preparaciones de sus menús de los próximos 7 días, según la etapa de cada uno. Las que se repiten conviene cocinarlas juntas.</div><div class="list">
-    ${list.map(e=>`<div class="it"><div class="grow" ${e.r ? `onclick="openRecipe(${e.r.id})"` : ''}><b>${esc(e.name)}</b>${e.when.length>1?` <span class="pill">${e.when.length} veces</span>`:''}<div class="small muted">${whenTxt(e)}</div>${e.r ? '' : '<div class="small muted">No encontré la receta en el recetario.</div>'}</div>${e.r ? `<button class="btn sm" aria-label="Agregar ingredientes de ${esc(e.name)} a compras" onclick="addRecipeToShop(${e.r.id})">🛒</button>` : ''}</div>`).join('') || '<div class="muted small">Esta semana no hay preparaciones con receta.</div>'}
-    </div><button class="btn" style="margin-top:12px;width:100%" onclick="S.shopMode='menu';go('compras')">🛒 Ver qué comprar para esta semana</button></div>`);
+  $('#view').insertAdjacentHTML('beforeend', `<div class="card"><h3>🥡 Meal prep semanal</h3><div class="small muted" style="margin-bottom:10px">Las comidas de la semana, qué cocinar en tandas y la lista de compras con cantidades.</div>
+    <button class="btn pri" style="width:100%" onclick="S.shopMode='menu';go('compras')">Ver el meal prep de la semana</button></div>`);
 };
 function next7(k){ const out = [], st = P(k).stage, d0 = Math.max(dayOf(k),1);
   for (let i=0;i<7;i++){ let d = d0+i, s = st; if (d > 14){ s = st + 1; d -= 14; } if (s > 6) break;
     out.push({...mealsFor(k, s, d), stage:s, day:d, date: addDays(todayISO(), Math.max(1-dayOf(k),0) + i)}); } return out; }
 window.next7 = next7;
 
-/* ---- COMPRAS: desde el menú · listas de la nutri · heladera ---- */
-const ING = [
-  ['🥩 Carnicería','Carne de vaca',/vaca|bife(?! de pollo)|asado|cuadril|peceto|lomo|colita|costillitas asadas/],['🥩 Carnicería','Carne picada',/picada|molida|hamburguesa(?!s? veget)|hamburguesa casera/],
-  ['🥩 Carnicería','Pollo',/pollo|pechuga/],['🥩 Carnicería','Cerdo',/cerdo|costeleta|costillas de cerdo|bondiola/],['🐟 Pescadería','Pescado / merluza',/pescado|merluza/],
-  ['🧀 Fiambrería y lácteos','Jamón',/jam[oó]n/],['🧀 Fiambrería y lácteos','Quesos',/queso|provoleta|mozzarella|tybo|parmesano|roquefort|brie|ricota/],
-  ['🧀 Fiambrería y lácteos','Crema de leche',/crema(?! de cacao)|bulletproof|capuccino|cappuccino/],['🧀 Fiambrería y lácteos','Manteca / ghee',/manteca|ghee|bulletproof/],
-  ['🧀 Fiambrería y lácteos','Yogur griego',/yogur/],['🥚 Granja','Huevos',/huevo|omelet|tortilla|budin|bud[ií]n|pan nube|pan keto|pan de lino|muffin|souffl/],
-  ['🥬 Verdulería','Tomate',/tomate|cherry|napolitana|pizza/],['🥬 Verdulería','Lechuga / rúcula / hojas',/lechuga|r[uú]cula|hojas verdes|ensalada 1000/],['🥬 Verdulería','Espinaca',/espinaca/],
-  ['🥬 Verdulería','Cebolla / verdeo / puerro',/cebolla|verdeo|puerro/],['🥬 Verdulería','Morrón / pimiento',/morr[oó]n|pimiento/],['🥬 Verdulería','Zapallito / zucchini',/zapallito|zucchini|zuccini|zuchini/],
-  ['🥬 Verdulería','Berenjena',/berenjena/],['🥬 Verdulería','Brócoli',/br[oó]coli/],['🥬 Verdulería','Coliflor',/coliflor/],['🥬 Verdulería','Repollo',/repollo|ensalada col/],
-  ['🥬 Verdulería','Palta',/palta/],['🥬 Verdulería','Pepino',/pepino/],['🥬 Verdulería','Champiñones / hongos',/champi|hongos/],['🥬 Verdulería','Limón',/lim[oó]n/],
-  ['🥬 Verdulería','Jengibre y menta',/jengibre|menta/],['🥬 Verdulería','Frutas permitidas',/frutilla|ar[aá]ndano|kiwi|durazno|manzana/],
-  ['🌰 Dietética','Almendras',/almendra/],['🌰 Dietética','Nueces',/nuez|nueces/],['🌰 Dietética','Chía',/ch[ií]a/],['🌰 Dietética','Harina de lino / almendras',/lino|harina de almendras|pan keto|budin|bud[ií]n|muffin/],
-  ['🌰 Dietética','Coco rallado / aceite de coco',/coco|coquitos|cokitos/],['🛒 Almacén','Café',/caf[eé]|bulletproof|capuccino|cappuccino/],['🛒 Almacén','Cacao amargo',/cacao|chocolat|brownie/],
-  ['🛒 Almacén','Aceitunas',/aceituna/],['🛒 Almacén','Mayonesa',/mayonesa/],['🛒 Almacén','Gelatina light',/gelatina/],['🛒 Almacén','Atún',/at[uú]n/],['🛒 Almacén','Tofu',/tofu/],['🛒 Almacén','Aceite de oliva',/oliva/],
-];
-function menuList(ks){
-  const res = new Map();
-  ks.forEach(k => next7(k).forEach(({meals}) => Object.values(meals).forEach(txt => { const t = norm(txt).replace(/\s+/g,' '); const raw = txt.toLowerCase();
-    ING.forEach(([sec,name,re]) => { if (re.test(raw) || re.test(t)){ const e = res.get(name) || {sec,name,n:0,who:new Set()}; e.n++; e.who.add(k); res.set(name,e); } }); })));
-  return [...res.values()];
-}
+/* ---- COMPRAS: meal prep semanal (mealprep.js) · listas de la nutri · heladera ---- */
 const _compras = VIEWS.compras, _heladera = VIEWS.heladera;
 VIEWS.compras = function(){
   const m = S.shopMode;
-  if (m === 'nutri') _compras(); else if (m === 'heladera') _heladera(); else menuShop();
-  $('#view').insertAdjacentHTML('afterbegin', `<div class="seg" style="margin:4px 0 6px">${[['menu','🍽️ Desde el menú'],['nutri','📋 Listas de la nutri'],['heladera','🧊 Heladera']].map(([id,t])=>`<button class="${m===id?'on':''}" onclick="S.shopMode='${id}';save();render()">${t}</button>`).join('')}</div>`);
+  if (m === 'nutri') _compras(); else if (m === 'heladera') _heladera(); else mealPrep();
+  $('#view').insertAdjacentHTML('afterbegin', `<div class="seg" style="margin:4px 0 6px">${[['menu','🥡 Meal prep'],['nutri','📋 Listas de la nutri'],['heladera','🧊 Heladera']].map(([id,t])=>`<button class="${m===id?'on':''}" onclick="S.shopMode='${id}';save();render()">${t}</button>`).join('')}</div>`);
 };
-function menuShop(){
-  const ks = shopFor==='both' ? ['a','b'] : [shopFor];
-  const items = sqWeek(ks); const fr = S.fridge.map(f => norm(f.name));
-  const inFridge = n => fr.some(f => norm(n).split(/[ \/]/).some(w => w.length>3 && f.includes(w)));
-  const ORDER = ['🥩 Carnicería','🐟 Pescadería','🧀 Fiambrería y lácteos','🥚 Granja','🥬 Verdulería','🌰 Dietética','🛒 Almacén'];
-  const bySec = {}; ORDER.forEach(s => bySec[s] = []); items.forEach(i => (bySec[i.sec] ||= []).push(i)); Object.keys(bySec).forEach(s => { if (!bySec[s].length) delete bySec[s]; });
-  let total = 0, done = 0;
-  let h = `<div class="seg">${[['both','👫 Los dos'],['a',P('a').emoji+' '+P('a').name],['b',P('b').emoji+' '+P('b').name]].map(([id,t])=>`<button class="${shopFor===id?'on':''}" onclick="shopFor='${id}';render()">${esc(t)}</button>`).join('')}</div>
-    <div class="card small muted">Cantidades sumadas de los menús y recetas de los próximos 7 días${ks.length>1?' de los dos':''}. "≈" es estimado: el menú no dice cuánto. "Lo tengo" lo saca de la lista.</div>`;
-  Object.entries(bySec).forEach(([sec, list]) => {
-    h += `<div class="card"><h3>${esc(sec)}</h3><div class="list">`;
-    list.sort((x,y)=>y.n-x.n).forEach(i => { const id = 'm:'+i.name, on = S.shop.checked[id], have = S.pantry[i.name] || inFridge(i.name);
-      if (!have){ total++; if (on) done++; }
-      h += `<div class="it ${on||have?'done':''}"><button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.name)} en el carrito" onclick="toggleShop('${esc(id)}','${esc(i.name)}')">${on?'✓':''}</button>
-        <div class="grow"><b>${esc(i.name)}</b><div class="small" style="font-variant-numeric:tabular-nums">${esc(sqBuy(i))}</div><div class="small muted">${i.n} ${i.n>1?'comidas':'comida'}${have?' · en casa':''}</div></div>
-        ${shopFor==='both'&&i.who.size===1?`<span class="pill ${P([...i.who][0]).diet}">${esc(P([...i.who][0]).emoji)}</span>`:''}
-        <button class="btn sm ghost" onclick="togglePantry('${esc(i.name)}')">${S.pantry[i.name]?'↩︎':'Lo tengo'}</button></div>`; });
-    h += `</div></div>`; });
-  h = `<div class="card"><div class="row"><div class="grow"><b>${done}/${total}</b> en el carrito<div class="bar" style="margin-top:6px"><i style="width:${total?done/total*100:0}%"></i></div></div><button class="btn sm" onclick="resetShop()">Nueva compra</button></div></div>` + h;
-  $('#view').innerHTML = h;
-}
 window.togglePantry = n => { S.pantry[n] = !S.pantry[n]; save(); render(); };
 
 /* ---- LOGROS: calendario del mes + predicción ---- */

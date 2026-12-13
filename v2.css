@@ -105,3 +105,11 @@ html[data-theme=dark] .feel button.on{background:#2e2414}
 /* enlace de texto (p. ej. "Cómo se hace el licuado de chía") */
 .linkbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mis .linkbtn{min-height:32px;padding:2px 0;font-size:13px}
+
+/* meal prep: días desplegables */
+.mpday{border-top:1px solid var(--line);padding:4px 0}
+.mpday:first-of-type{border-top:0}
+.mpday>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+.mpday>summary::-webkit-details-marker{display:none}
+.mpday>summary::after{content:"▾";color:var(--mute);transition:transform .2s}
+.mpday[open]>summary::after{transform:rotate(180deg)}
