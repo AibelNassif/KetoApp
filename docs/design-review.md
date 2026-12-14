@@ -59,5 +59,17 @@ Hecha a mano, sin subagentes: primero la revisión de diseño (A) y después la 
 - *Jordan (primera vez)*: no sabe si usar el lápiz o "Comí otra cosa". Arreglo: el lápiz dice "Cambiar" y la hoja lo explica.
 - *Sam (lector de pantalla)*: los vasos de agua tienen etiqueta. Los interruptores de Recordatorios no tenían etiqueta → se agrega.
 
-## Lo que se hizo (ver commits del 14/12)
-Todo lo de arriba más: tokens `--link`/`--gold-ink`, segmentos que no se cortan, Hoy reordenado (Comidas antes del duelo), estados vacíos más claros, granja de noche con luna y luciérnagas, y una pasada de textos.
+## Lo que se hizo (14/12)
+- **polish:** saldo de la granja; cartel de misión sin etiqueta encima del título; tildes de Más → Recetas pasados a interruptor.
+- **distill:** "Importante hoy" plegado en 3 líneas; sin la racha repetida; el duelo baja junto a la dupla; Recordatorios en una sola tarjeta.
+- **adapt / layout:** segmentos parejos (Compras, personas, meal prep) y grilla de 3 en Más; vasos de agua a lo ancho; "Guardar" en una línea; nombres largos con solo el nombre de pila en el selector; opciones del meal prep en dos filas ("Desde", "Para").
+- **typeset:** etiquetas de números que no se parten ("Prot.", "Carbos").
+- **colorize / extract:** tokens `--link`, `--gold-ink`, `--gold-soft`, `--on-gold`, `--sky`, `--bad-ink`; colores fijos reemplazados.
+- **clarify:** "Cambiar" en el lápiz de cada comida; "Agregar" y "Agregar a la heladera" en vez de "+"; "Avisos"; "De la nutri"; tildes ("Verdulería"); sin "puntos" ni "XP"; la predicción ya no dice "para el hoy".
+- **onboard:** pasos del cuestionario sin etiqueta tipo chip, con ejemplo en los números y sin flechitas del campo.
+- **harden:** probado con nombres largos a 360 px; ideas de la heladera como chips en vez de enlaces de 16 px.
+- **delight / animate:** granja de noche más clara, con luna y luciérnagas que titilan. El único momento con ceremonia sigue siendo la misión cumplida.
+- **optimize:** la granja de noche se dibuja a unos 15 cuadros por segundo; las monedas se calculan una vez por pantalla.
+- **bolder / quieter:** no hizo falta ninguno de los dos. La app tiene una voz clara (animalitos, serif de recetario, dorado de logro) y no grita: la mejora era de orden y no de volumen.
+
+Medición final (`tools/shots.py`, 16 pantallas × 360/390/1280 px × claro/oscuro): sin desbordes, sin textos bajo 4,5:1 y sin controles chicos fuera de los tildes (que tienen área de toque de 44 px).

@@ -23,8 +23,12 @@ Se elige en Más → Perfiles → Apariencia.
 | `--veg` | #4fae5b | #7fb56a | Brenda / vegetariana |
 | `--gold` | #e8a21a | #f2b544 | logro, monedas, botón principal (fondo) |
 | `--gold-ink` | #8a5a00 | #f2b544 | dorado como **texto** |
+| `--gold-soft` | #fff6e2 | #2e2414 | fondo de algo logrado o destacado (hábito hecho, aviso) |
+| `--on-gold` | #1d1404 | #1d1404 | texto sobre dorado |
+| `--sky` | #8ccbef | #8ccbef | progreso de misiones y del cuestionario |
 | `--blue` | #5aa9e6 | #6fb3d9 | agua, foco |
 | `--link` | #1f6fae | #8cc8ea | enlaces de texto |
+| `--bad-ink` | #b3261e | #ff8a8a | texto de acciones que borran |
 | `--bad` | #d64545 | #e5484d | error, vencido, acciones que borran |
 | `--r` | 18px | | radio de tarjeta |
 

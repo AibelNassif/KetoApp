@@ -214,16 +214,17 @@ VIEWS.logros = function(){
   const pred = predict(S.me);
   $('#view').insertAdjacentHTML('afterbegin', `<div class="card"><h3>📆 ${MONTHS[mi][0].toUpperCase()+MONTHS[mi].slice(1)} ${y}</h3><div class="cal">${cal}</div>
     <div class="small muted" style="margin-top:8px">Puntito de color = día cumplido (🐻/🐼). Azul = salvado con comodín.</div></div>
-    ${pred?`<div class="card"><h3>🔮 Predicción de ${esc(P(S.me).name)}</h3><div class="serif" style="font-size:22px">${pred.kg} kg para el ${pred.date}</div><div class="small muted">${pred.how} Es una estimación, no una promesa: cada cuerpo responde distinto.</div></div>`:''}`);
+    ${pred?`<div class="card"><h3>🔮 Predicción de ${esc(P(S.me).name)}</h3><div class="serif" style="font-size:22px">${esc(pred.line)}</div><div class="small muted">${pred.how} Es una estimación, no una promesa: cada cuerpo responde distinto.</div></div>`:''}`);
 };
 function predict(k){
   const p = P(k), w = S.weights[k]||[]; if (!p.goalKg || !w.length) return null;
-  const cur = w[w.length-1].kg; if (cur <= p.goalKg) return {kg:p.goalKg, date:'hoy 🎉', how:'¡Ya llegaste a tu meta!'};
+  const cur = w[w.length-1].kg; if (cur <= p.goalKg) return {kg:p.goalKg, done:true, line:`¡Ya estás en tu meta de ${p.goalKg} kg! 🎉`, how:'Ahora el objetivo es sostenerla.'};
   let rate = 0.5, how = 'Calculado a 0,5 kg por semana, un ritmo sostenible.';
   if (w.length >= 3){ const days = diffDays(w[w.length-1].d, w[0].d); const lost = w[0].kg - cur;
     if (days >= 14 && lost > 0){ rate = Math.min(Math.max(lost/days*7, 0.2), 1); how = `Según tu ritmo real (${rate.toFixed(2).replace('.',',')} kg/semana).`; } }
   const weeks = (cur - p.goalKg)/rate; const d = addDays(todayISO(), Math.ceil(weeks*7));
-  return {kg:p.goalKg, date:new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'long'}), how};
+  const date = new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'long'});
+  return {kg:p.goalKg, date, line:`${p.goalKg} kg para el ${date}`, how};
 }
 
 /* ---- MÁS → Perfiles: tema y repetir cuestionario ---- */
@@ -261,15 +262,15 @@ function drawOnb(){
   let body = '', can = true;
   if (s.type==='pick'){ body = s.opts.map(([v,t])=>`<button class="opt ${String(val)===String(v)?'on':''}" onclick="obSet('${s.key}','${v}',true)">${esc(t)}</button>`).join(''); can = val!==undefined && val!==''; }
   else if (s.type==='text'||s.type==='num'||s.type==='date'){
-    body = `<input class="big-in" style="width:100%" id="obIn" type="${s.type==='num'?'number':s.type}" ${s.type==='num'?'step="0.1" inputmode="decimal"':''} value="${esc(val??'')}" oninput="obSet('${s.key}',this.value)">${s.unit?`<div class="muted" style="text-align:center;margin-top:6px">${s.unit}</div>`:''}`;
+    body = `<input class="big-in" style="width:100%" id="obIn" type="${s.type==='num'?'number':s.type}" ${s.type==='num'?`step="0.1" inputmode="decimal" placeholder="${s.unit==='cm'?'170':'70'}"`:''} value="${esc(val??'')}" oninput="obSet('${s.key}',this.value)">${s.unit?`<div class="muted" style="text-align:center;margin-top:6px">${s.unit}</div>`:''}`;
     body += `<div id="obAfter">${afterNote(s.after, k)}</div>`; can = String(val??'').trim()!=='';
   }
   else if (s.type==='notif'){ body = `<div class="hero-ill">🔔</div><h1 style="text-align:center">Los que activan los recordatorios cumplen más días</h1><p class="lead" style="text-align:center">Te avisamos del agua, los electrolitos y la chía. En iPhone conviene además exportarlos al calendario (Más → Recordatorios).</p>`; }
   else if (s.type==='ready'){ const pr = predict(k);
     body = `<div class="hero-ill">${esc(p.emoji)}</div><h1 style="text-align:center">¡Listo, ${esc(p.name)}!</h1><p class="lead" style="text-align:center">Etapa ${p.stage} · ${p.diet==='veg'?'vegetariana':'carnívora'} · día ${Math.min(Math.max(dayOf(k),1),14)} de 14</p>
-      ${pr?`<div class="note"><b>🔮 ${pr.kg} kg para el ${pr.date}</b><span class="small muted">${pr.how}</span></div>`:''}
+      ${pr?`<div class="note"><b>🔮 ${esc(pr.line)}</b><span class="small muted">${pr.how}</span></div>`:''}
       <div class="note"><b>🎯 Tus misiones te esperan</b><span class="small muted">Cada día hay 3 misiones. Cuando las cumplís te dan monedas solas, y con las monedas comprás cosas para la granja.</span></div>`; }
-  el.innerHTML = `<div class="in"><div><span class="tag">${SECS[secIdx]}</span></div><div class="prog">${prog}</div>
+  el.innerHTML = `<div class="in"><div class="prog" role="progressbar" aria-label="${SECS[secIdx]}">${prog}</div><div class="ob-step">${SECS[secIdx]}</div>
     ${s.q?`<h1>${esc(s.q)}</h1>`:''}${body}
     <div class="foot">${ob.i>0?`<button class="back" onclick="obNav(-1)">←</button>`:''}
     ${s.type==='notif'?`<button class="go" style="background:var(--bg2);color:var(--ink)" onclick="obNav(1)">Ahora no</button><button class="go" onclick="askNotif();obNav(1)">Habilitar</button>`
