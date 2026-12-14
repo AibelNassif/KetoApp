@@ -98,13 +98,11 @@ window.mealPrep = function(){
   const inFridge = n => fr.some(f => norm(n).split(/[ \/]/).some(w => w.length > 3 && f.includes(w)));
   const dates = [...new Set(W.meals.map(m => m.date))].sort();
   const first = dates[0], last = dates[dates.length - 1];
-  let h = `<div class="seg">${[['both', '👫 Los dos'], ['a', P('a').emoji + ' ' + P('a').name], ['b', P('b').emoji + ' ' + P('b').name]].map(([id, t]) => `<button class="${shopFor === id ? 'on' : ''}" onclick="shopFor='${id}';render()">${esc(t)}</button>`).join('')}</div>
+  let h = `<div class="seg fit">${[['both', '👫 Los dos'], ['a', P('a').emoji + ' ' + P('a').name.split(' ')[0]], ['b', P('b').emoji + ' ' + P('b').name.split(' ')[0]]].map(([id, t]) => `<button class="${shopFor === id ? 'on' : ''}" onclick="shopFor='${id}';render()">${esc(t)}</button>`).join('')}</div>
   <div class="card"><h3>🥡 Meal prep semanal</h3>
     <div class="small muted">${first ? `Del ${esc(fmtDate(first).replace(/\.$/, ''))} al ${esc(fmtDate(last).replace(/\.$/, ''))}` : 'No hay comidas en este rango'}${ks.length > 1 ? ', para los dos' : ''}.</div>
-    <div class="row small" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="muted">Empezar</span>
-      <div class="seg" style="margin:0">${[[0, 'hoy'], [1, 'mañana']].map(([v, t]) => `<button class="${S.mp.from === v ? 'on' : ''}" onclick="S.mp.from=${v};save();render()">${t}</button>`).join('')}</div>
-      <span class="muted">por</span>
-      <div class="seg" style="margin:0">${[3, 5, 7].map(v => `<button class="${S.mp.n === v ? 'on' : ''}" onclick="S.mp.n=${v};save();render()">${v} días</button>`).join('')}</div></div></div>`;
+    <div class="mp-opts"><span class="small muted">Desde</span><div class="seg fit">${[[0, 'Hoy'], [1, 'Mañana']].map(([v, t]) => `<button class="${S.mp.from === v ? 'on' : ''}" aria-pressed="${S.mp.from === v}" onclick="S.mp.from=${v};save();render()">${t}</button>`).join('')}</div>
+      <span class="small muted">Para</span><div class="seg fit">${[3, 5, 7].map(v => `<button class="${S.mp.n === v ? 'on' : ''}" aria-pressed="${S.mp.n === v}" onclick="S.mp.n=${v};save();render()">${v} días</button>`).join('')}</div></div></div>`;
 
   // 1. las comidas, día por día
   h += `<div class="card"><h3>📅 Las comidas</h3>${dates.map((d, i) => `<details class="mpday" ${i === 0 ? 'open' : ''}><summary><b>${esc(dayName(d))}</b></summary>

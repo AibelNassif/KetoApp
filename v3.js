@@ -213,13 +213,20 @@ function draw(c){
   hearts.forEach(h => { const y = h.y - (1.2 - h.t)*10; c.fillStyle = '#ff5d7a'; [[0,0],[2,0],[-1,1],[0,1],[1,1],[2,1],[3,1],[0,2],[1,2],[2,2],[1,3]].forEach(([x,yy]) => c.fillRect((h.x|0)+x-1,(y|0)+yy,1,1)); });
   const hr = new Date().getHours();
   if (forceNight == null && (hr === 19 || hr === 7)){ c.fillStyle = 'rgba(255,140,60,.15)'; c.fillRect(0,0,W,H); }
-  if (night){ c.fillStyle = 'rgba(14,20,58,.5)'; c.fillRect(0,0,W,H); const s = rng(9); for (let i=0;i<26;i++){ c.fillStyle = s()<.5 ? '#fff' : '#cfd8ff'; c.fillRect(s()*W|0, s()*H|0, 1, 1); }
+  if (night){ c.fillStyle = 'rgba(18,26,70,.36)'; c.fillRect(0,0,W,H); const s = rng(9); for (let i=0;i<26;i++){ c.fillStyle = s()<.5 ? '#fff' : '#cfd8ff'; c.fillRect(s()*W|0, s()*H|0, 1, 1); }
+    // luna en cuarto creciente y luciérnagas que titilan
+    const mx = W - 24, my = 14; c.fillStyle = 'rgba(255,244,200,.18)'; c.beginPath(); c.arc(mx, my, 11, 0, 7); c.fill();
+    c.fillStyle = '#fff4c8'; c.beginPath(); c.arc(mx, my, 6, 0, 7); c.fill(); c.fillStyle = 'rgba(18,26,70,.9)'; c.beginPath(); c.arc(mx + 3, my - 2, 5, 0, 7); c.fill();
+    const f = rng(31); for (let i = 0; i < 9; i++){ const bx = f()*W, by = 40 + f()*(H-50), ph = f()*6.3, a = (Math.sin(tm*2 + ph) + 1) / 2;
+      const x = bx + Math.sin(tm*.7 + ph)*6 | 0, y = by + Math.cos(tm*.5 + ph)*4 | 0;
+      c.fillStyle = `rgba(214,255,120,${.15 + a*.25})`; c.fillRect(x-1, y-1, 3, 3); c.fillStyle = `rgba(240,255,170,${.4 + a*.6})`; c.fillRect(x, y, 1, 1); }
     if (own('casa')){ R(c,22,62,6,6,'rgba(255,214,107,.9)'); R(c,52,62,6,6,'rgba(255,214,107,.9)'); drawZ(c, 50, 14); }
     else G.animals.slice(0, 6).forEach(a => { const ac = actor(a); drawZ(c, ac.x + 4, ac.y - (stageOf(a).s.own ? 40 : 26)); }); }
 }
 function start(){
   cancelAnimationFrame(raf); const cv = document.getElementById('farmCv'); if (!cv) return; const ctx = cv.getContext('2d'); let last = performance.now();
-  const loop = now => { if (!document.body.contains(cv)) return; const dt = Math.min((now-last)/1000, .1); last = now; if (!isNight()) step(dt); else tm += dt; draw(ctx); raf = requestAnimationFrame(loop); };
+  const loop = now => { if (!document.body.contains(cv)) return; const night = isNight(); if (night && now - last < 66){ raf = requestAnimationFrame(loop); return; }
+    const dt = Math.min((now-last)/1000, .1); last = now; if (!night) step(dt); else tm += dt; draw(ctx); raf = requestAnimationFrame(loop); };
   raf = requestAnimationFrame(loop);
   cv.onclick = e => { const b = cv.getBoundingClientRect(), x = (e.clientX-b.left)/b.width*W, y = (e.clientY-b.top)/b.height*H;
     // cosechas: manzano (una vez por día) y zanahorias maduras (se vuelven a plantar)
@@ -343,7 +350,7 @@ VIEWS.misiones = function(){
 window.farmTeaser = function(){
   const c0 = G.animals[0];
   return `<div class="card row" style="gap:12px;cursor:pointer" onclick="go('granja')"><canvas class="pv" data-t="animal" data-aid="${c0.id}" width="96" height="72" style="width:64px;height:48px"></canvas>
-    <div class="grow"><b>La granja</b><div class="small muted">${isNight() ? 'Todos duermen 💤' : `${esc(c0.name || 'Tu gatito')}${G.animals.length > 1 ? ` y ${G.animals.length-1} más` : ''} te esperan`}</div></div>${gem(S.gems[S.me]||0)}</div>`;
+    <div class="grow"><b>La granja</b><div class="small muted">${isNight() ? 'Todos duermen 💤' : `${esc(c0.name || 'Tu gatito')}${G.animals.length > 1 ? ` y ${G.animals.length-1} más` : ''} te esperan`}</div></div>${gem(coins(S.me))}</div>`;
 };
 const _hoy = VIEWS.hoy; VIEWS.hoy = function(){ _hoy(); paintPreviews(); };
 const _datos = moreDatos; moreDatos = function(){ return _datos() + `<div class="small muted" style="padding:6px">Granja: animales, arbustos y rocas de CraftPix.net (no redistribuibles). Created with asset from "Tiny Forest Farm" by CozyFae — cozy-fae.itch.io. Pasto, cercas, tierra, manzano y zanahorias del sample "Cozy Farm 16x16". Caballos y gato hechos para KetoDuo. Ver CREDITS.md.</div>`; };

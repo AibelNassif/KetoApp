@@ -106,7 +106,7 @@ function showMission(){
   if (mShowing || !mq.length) return; mShowing = true;
   const m = mq.shift(), el = document.createElement('div');
   el.className = 'mdone'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'mdoneT');
-  el.innerHTML = `<div class="mdone-card"><div class="mdone-ico">🎯</div><div class="mdone-k">¡Misión cumplida!</div><h2 id="mdoneT">${esc(m.title)}</h2>
+  el.innerHTML = `<div class="mdone-card"><div class="mdone-ico">🎯</div><h2 id="mdoneT">¡Misión cumplida!</h2><div class="mdone-name">${esc(m.title)}</div>
     <div class="mdone-coins">+${m.n} 🪙</div><div class="small muted">Ya están en tu monedero: tenés ${coins(owner())} monedas.${mq.length ? ` Cumpliste ${mq.length} más.` : ''}</div>
     <button class="btn pri" style="width:100%;margin-top:16px">${mq.length ? 'Seguir' : '¡Genial!'}</button></div>`;
   const close = () => { el.remove(); mShowing = false; showMission(); };
@@ -199,7 +199,7 @@ const _compras = VIEWS.compras, _heladera = VIEWS.heladera;
 VIEWS.compras = function(){
   const m = S.shopMode;
   if (m === 'nutri') _compras(); else if (m === 'heladera') _heladera(); else mealPrep();
-  $('#view').insertAdjacentHTML('afterbegin', `<div class="seg" style="margin:4px 0 6px">${[['menu','🥡 Meal prep'],['nutri','📋 Listas de la nutri'],['heladera','🧊 Heladera']].map(([id,t])=>`<button class="${m===id?'on':''}" onclick="S.shopMode='${id}';save();render()">${t}</button>`).join('')}</div>`);
+  $('#view').insertAdjacentHTML('afterbegin', `<div class="seg fit" style="margin:4px 0 6px">${[['menu','🥡 Meal prep'],['nutri','📋 De la nutri'],['heladera','🧊 Heladera']].map(([id,t])=>`<button class="${m===id?'on':''}" onclick="S.shopMode='${id}';save();render()">${t}</button>`).join('')}</div>`);
 };
 window.togglePantry = n => { S.pantry[n] = !S.pantry[n]; save(); render(); };
 

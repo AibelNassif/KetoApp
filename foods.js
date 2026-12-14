@@ -285,7 +285,7 @@ function ateDayCard(l, meals = {}){
   const all = [...plan, ...Object.values(l.ate || {}).flat()]; if (!all.length) return '';
   const t = sumItems(all), lim = t.c <= 20 ? 'veg' : t.c <= 30 ? 'gold' : 'carn';
   return `<div class="card"><h3>📊 Tu día en números</h3>
-    <div class="two" style="grid-template-columns:repeat(4,1fr)">${[['kcal',t.k],['Proteína',fmtG(t.p)+' g'],['Grasa',fmtG(t.f)+' g'],['Carbos netos',fmtG(t.c)+' g']].map(([a,b]) => `<div class="mini" style="text-align:center"><div class="lbl">${a.toUpperCase()}</div><b style="font-variant-numeric:tabular-nums">${b}</b></div>`).join('')}</div>
+    <div class="two" style="grid-template-columns:repeat(4,1fr)">${[['kcal',t.k],['Prot.',fmtG(t.p)+' g'],['Grasa',fmtG(t.f)+' g'],['Carbos',fmtG(t.c)+' g']].map(([a,b]) => `<div class="mini" style="text-align:center"><div class="lbl">${a.toUpperCase()}</div><b style="font-variant-numeric:tabular-nums">${b}</b></div>`).join('')}</div>
     <div class="small muted" style="margin-top:8px"><span class="pill ${lim}">${t.c <= 20 ? 'Carbos en rango keto' : t.c <= 30 ? 'Carbos al límite' : 'Carbos altos para keto'}</span> Suma lo que tildaste del plan (estimado) y lo que anotaste. Referencia general: hasta 20–30 g netos por día.${t.unknown ? ` ${t.unknown} cosas sin datos.` : ''}</div></div>`;
 }
 let ateMl = null, atePick = null, ateQ = '';
@@ -313,7 +313,7 @@ function drawAte(){
   $('#sheetPan').innerHTML = h;
 }
 function ateResults(res, veg){
-  if (!ateQ.trim()) return `<div class="small muted" style="padding:10px 2px">Escribí lo que comiste. Si comiste exactamente lo del plan, tildalo en vez de esto: suma más puntos.</div>`;
+  if (!ateQ.trim()) return `<div class="small muted" style="padding:10px 2px">Escribí lo que comiste. Si comiste lo del plan, tildalo en la lista: suma más monedas.</div>`;
   if (!res.length) return `<div class="small muted" style="padding:10px 2px">No lo encuentro. Probá con otra palabra o tocá “No está en la lista”.</div>`;
   return `<div class="list">${res.map(x => `<button class="it" style="width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left" onclick="atePick={id:${x.id},n:1};drawAte()">
     <div class="grow"><b>${esc(x.n)}</b>${veg && !x.veg ? ' <span class="pill carn">no vegetariano</span>' : ''}<div class="small muted">1 ${esc(x.u)} (${x.g} g) · ${Math.round(x.k*x.g/100)} kcal · ${fmtG(x.c*x.g/100)} g netos</div></div></button>`).join('')}</div>`;

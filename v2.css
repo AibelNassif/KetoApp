@@ -2,6 +2,7 @@
 html[data-theme=light]{
   --bg:#f4f7fb;--bg2:#eef3f9;--card:#ffffff;--line:#e2e8f0;--ink:#24324a;--mute:#5b6880;
   --carn:#d9663f;--veg:#4fae5b;--gold:#e8a21a;--blue:#5aa9e6;--bad:#d64545;
+  --gold-ink:#8a5a00;--link:#1f6fae;--bad-ink:#b3261e;
 }
 /* texto de color sobre fondo claro: versiones oscuras de cada color (contraste ≥4.5) */
 html[data-theme=light] .pill.gold,html[data-theme=light] .chip,html[data-theme=light] .lvl,html[data-theme=light] .exp-soon{color:#8a5a00}
@@ -103,7 +104,7 @@ html[data-theme=dark] .mm h2,html[data-theme=dark] .mm .left{color:var(--ink)}
 html[data-theme=dark] .feel button.on{background:#2e2414}
 
 /* enlace de texto (p. ej. "Cómo se hace el licuado de chía") */
-.linkbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 0;border:0;background:none;color:var(--link);font:inherit;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mis .linkbtn{min-height:32px;padding:2px 0;font-size:13px}
 
 /* meal prep: días desplegables */
@@ -116,13 +117,51 @@ html[data-theme=dark] .feel button.on{background:#2e2414}
 
 /* misiones: premio en monedas (se cobra solo) */
 .mreward{flex:none;align-self:center;font-weight:800;font-size:13px;padding:6px 10px;border-radius:999px;background:var(--bg2);color:var(--mute);font-variant-numeric:tabular-nums}
-.mreward.done{background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--ink)}
+.mreward.done{background:#fff1cf;color:#5c3d00}
+html[data-theme=dark] .mreward.done{background:#3a2e17;color:var(--gold)}
 /* cartel de misión cumplida */
 .mdone{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(20,26,38,.45)}
 .mdone-card{width:min(340px,100%);background:var(--card);color:var(--ink);border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 18px 48px rgba(20,26,38,.28);animation:mdIn .45s cubic-bezier(.16,1,.3,1)}
 .mdone-ico{font-size:52px;line-height:1}
-.mdone-k{margin-top:10px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--gold)}
-.mdone-card h2{margin:6px 0 2px;font-size:22px;line-height:1.25;text-wrap:balance}
+.mdone-card h2{margin:10px 0 4px;font-size:26px;line-height:1.2}
+.mdone-name{font-size:16px;font-weight:650;line-height:1.35;text-wrap:balance}
 .mdone-coins{margin:12px 0 6px;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
 @keyframes mdIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mdone-card{animation:none}}
+
+/* ===== pasada de diseño 14/12 ===== */
+a{color:var(--link);text-underline-offset:3px}
+.banner a{color:var(--gold-ink);font-weight:650}
+html[data-theme=light] .banner a{color:#6b4500}
+/* segmentos: con 3 opciones ocupan el ancho parejo; en Más, grilla de 3 */
+.seg.fit button{flex:1 1 0;min-width:0;padding:7px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.grid3{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
+.seg.grid3 button{min-width:0;padding:7px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* aviso del plan: compacto, se despliega */
+.imp>summary{list-style:none;display:block;min-height:0}
+.imp>summary::-webkit-details-marker{display:none}
+.imp>summary h3{margin-bottom:4px}
+.imp-more{display:inline-block;margin-top:6px;color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+.imp[open] .imp-prev,.imp[open] .imp-more{display:none}
+.imp .tips{margin-top:6px}
+/* agua: vasos a lo ancho */
+.water{display:grid!important;grid-template-columns:repeat(6,1fr);gap:6px}
+.water button{width:auto!important;height:46px}
+/* números del día: etiquetas que no se parten */
+.mini .lbl{word-break:keep-all;overflow-wrap:normal;letter-spacing:.04em}
+/* lápiz de comida con texto */
+.x.edit{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:650;color:var(--mute);min-height:40px}
+/* recordatorios */
+.it.rem{align-items:center}
+.rem-f{display:grid;grid-template-columns:1fr;gap:6px}
+.rem-f input[type=time]{width:150px}
+.sw{flex:none;width:52px;height:32px;border-radius:99px;border:0;background:var(--line);position:relative;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.sw.on{background:var(--veg)}.sw.on i{transform:translateX(20px)}
+.sw::after{content:"";position:absolute;inset:-6px}
+/* nombres largos: el selector no aplasta el título */
+.who button{white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.brand{flex:1 0 auto}
+.mp-opts{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 10px;margin-top:12px}
+.mp-opts .seg{margin:0;padding:0}
+@media (max-width:380px){.seg.fit button{font-size:14px;padding:7px 4px}}

@@ -17,6 +17,7 @@
 :root{
   --bg:#14110f;--bg2:#1d1916;--card:#241f1b;--line:#3a322b;--ink:#f4ece2;--mute:#a89a8a;
   --carn:#e0603f;--veg:#7fb56a;--gold:#f2b544;--blue:#6fb3d9;--bad:#e5484d;
+  --gold-ink:#f2b544;--link:#8cc8ea;--bad-ink:#ff8a8a;
   --r:18px;--safe:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -114,7 +115,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
 .exp-soon{color:var(--gold)}.exp-bad{color:var(--bad)}
 .lvl{font-size:12px;font-weight:800;color:var(--gold)}
 svg.chart{width:100%;height:150px}
-details summary{cursor:pointer;font-weight:650;padding:4px 0}
+details summary{cursor:pointer;font-weight:650;padding:4px 0;min-height:44px;display:flex;align-items:center;gap:6px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 .fab{position:fixed;right:18px;bottom:calc(88px + var(--safe));z-index:9}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
@@ -302,7 +303,7 @@ function findRecipes(text){
 const TABS = [['hoy','🔥','Hoy'],['plan','📅','Plan'],['compras','🛒','Compras'],['heladera','🧊','Heladera'],['logros','🏅','Logros'],['mas','☰','Más']];
 function renderShell(){
   $('#tabs').innerHTML = TABS.map(([id,i,t]) => `<button class="${S.tab===id?'on':''}" onclick="go('${id}')"><b>${i}</b>${t}</button>`).join('');
-  $('#who').innerHTML = ['a','b'].map(k => `<button class="${S.me===k?'on '+P(k).diet:''}" onclick="setMe('${k}')">${esc(P(k).emoji)} ${esc(P(k).name)}</button>`).join('');
+  $('#who').innerHTML = ['a','b'].map(k => `<button class="${S.me===k?'on '+P(k).diet:''}" onclick="setMe('${k}')" aria-label="Ver el día de ${esc(P(k).name)}">${esc(P(k).emoji)} ${esc(P(k).name.split(' ')[0])}</button>`).join('');
   const p = P(S.me); const d = dayOf(S.me);
   $('#sub').textContent = `Etapa ${p.stage} · Día ${Math.min(Math.max(d,1),14)}`;
 }
@@ -328,7 +329,6 @@ VIEWS.hoy = function(){
       <div class="grow">
         <div class="small muted">${viewDate===todayISO()?'Hoy':fmtDate(viewDate)} · Etapa ${p.stage}</div>
         <div class="big">Día ${dd}<span class="muted" style="font-size:16px"> / 14</span></div>
-        <div class="row small" style="gap:6px;flex-wrap:wrap"><span class="pill gold">🔥 ${st.streak} racha</span></div>
       </div>
     </div>
     <div class="row" style="margin-top:12px;gap:6px">
@@ -337,18 +337,20 @@ VIEWS.hoy = function(){
       <button class="btn sm ghost" aria-label="Día siguiente" onclick="shiftDay(1)">▶</button>
     </div>
   </div>`;
-  h += mascotCard(k, sc) + duelCard();
+  h += mascotCard(k, sc);
   if (before) h += `<div class="banner">Tu etapa ${p.stage} arranca el ${fmtDate(p.start)}. Te muestro el día 1 para que te prepares.</div>`;
   if (after) h += `<div class="banner">¡Terminaste los 14 días de la etapa ${p.stage}! ${p.stage<6?`<button class="btn sm pri" onclick="nextStage('${k}')">Pasar a etapa ${p.stage+1}</button>`:'Llegaste a la última etapa 👑'}</div>`;
   if (fallback) h += `<div class="banner">No hay PDF de etapa ${p.stage} ${p.diet==='carn'?'carnívora':'vegetariana'}: te muestro la versión ${fallback==='veg'?'vegetariana':'carnívora'}. Tocá ✏️ para adaptar cada comida.</div>`;
   if (info){ const tips = /^\s*1\./.test(info) ? info.split(/\s*\d{1,2}\.\s*(?=[A-Za-zÁÉÍÓÚÑ¿¡])/).map(t => t.trim()).filter(Boolean) : [];
-    h += `<div class="card"><h3>💡 Importante hoy</h3>${tips.length > 1 ? `<ol class="tips small">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<div class="small">${esc(info)}</div>`}</div>`; }
+    const prev = (tips[0] || info).replace(/\s+/g, ' ').slice(0, 110).replace(/\s\S*$/, '') + '…';
+    h += `<details class="card imp"><summary><h3>💡 Importante hoy</h3><div class="small muted imp-prev">${esc(prev)}</div><span class="small imp-more">Leer todo</span></summary>
+      ${tips.length > 1 ? `<ol class="tips small">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : `<div class="small">${esc(info)}</div>`}</details>`; }
   h += `<div class="card ${p.diet}T"><h3>🍽️ Comidas <span class="pill ${p.diet}" style="margin-left:auto">${sc.mealsDone}/${sc.mealN}</span></h3>`;
   Object.entries(meals).forEach(([ml, txt]) => {
     const on = !!l.meals[ml]; const rs = findRecipes(txt, p.stage), alt = !on && l.ate?.[ml]?.length;
     h += `<div class="meal ${on?'done':''} ${alt?'alt':''}">
       <button class="chk ${on?'on':''}" role="checkbox" aria-checked="${on}" aria-label="${ml.toLowerCase()} comido" onclick="toggleMeal('${ml}')">${on?'✓':''}</button>
-      <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x" style="font-size:14px" aria-label="Editar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️</button></div>
+      <div class="grow"><div class="row"><div class="lbl grow">${ml}</div><button class="x edit" aria-label="Cambiar ${ml.toLowerCase()}" onclick="editMeal('${k}',${p.stage},${dd},'${ml}')">✏️ <span>Cambiar</span></button></div>
       <div class="txt">${esc(txt)}</div>${(() => { const pm = mealMacro(txt), st = 'margin-top:2px;font-variant-numeric:tabular-nums';
         if (pm) return `<div class="small muted" style="${st}">≈ ${pm.k} kcal · ${fmtG(pm.p)} g proteína · ${fmtG(pm.c)} g carbos netos${pm.ai ? ' · estimado con IA' : ''}</div>`;
         const w = window.mxNeed?.(txt); return w ? `<div class="small muted" style="${st}">${w}</div>` : ''; })()}
@@ -369,6 +371,7 @@ VIEWS.hoy = function(){
     <div class="row"><div class="grow"><div class="bar"><i style="width:${so.pct}%;background:var(--${P(o).diet})"></i></div></div><b>${so.pct}%</b></div>
     <div class="small muted" style="margin-top:6px">${sc.full&&so.full?`🤝 ¡Día en equipo! +${Math.round(20/PTS)} 🪙 para cada uno`:'Si los dos completan el día, ganan bonus de equipo.'}</div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="setMe('${o}')">Ver su día</button><button class="btn sm pri" onclick="cheer('${o}')">💪 Mandar aliento</button></div></div>`;
+  h += duelCard();
   $('#view').innerHTML = h;
 };
 function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; if (l.meals[ml] && l.ate?.[ml]) delete l.ate[ml]; save(); if (l.meals[ml]) toast(`+${Math.round(15/PTS)} 🪙 · ¡justo lo del plan!`); afterLog(); }
@@ -502,7 +505,8 @@ VIEWS.heladera = function(){
   const t = todayISO();
   const soon = items.filter(i => i.exp && diffDays(i.exp, t) <= 2);
   let h = `<div class="card"><h3>🧊 Heladera y alacena <span class="pill" style="margin-left:auto">${items.length}</span></h3>
-    <div class="row" style="gap:6px"><input type="text" id="fName" placeholder="Ej: Pollo 1 kg"><input type="date" id="fExp" style="width:150px"><button class="btn pri" onclick="addFridge()">+</button></div>
+    <div class="row" style="gap:6px"><input type="text" id="fName" placeholder="Ej.: pollo 1 kg" aria-label="Qué guardás"><input type="date" id="fExp" style="width:150px" aria-label="Vence el"></div>
+    <button class="btn pri" style="width:100%;margin-top:8px" onclick="addFridge()">Agregar a la heladera</button>
     <div class="small muted" style="margin-top:6px">La fecha de vencimiento es estimada cuando viene de Compras: corregila si hace falta.</div></div>`;
   if (soon.length) h += `<div class="banner">⚠️ Usar ya: ${soon.map(i=>esc(i.name)).join(', ')}. ${cookIdeas(soon)}</div>`;
   h += `<div class="card"><div class="list">${items.map(i=>{ const dd = i.exp ? diffDays(i.exp,t) : null;
@@ -514,7 +518,7 @@ VIEWS.heladera = function(){
 };
 function cookIdeas(items){
   const rs = RECIPES.filter(r => items.some(i => norm(r.t+' '+r.b).includes(norm(i.name).split(' ')[0]))).slice(0,3);
-  return rs.length ? 'Ideas: ' + rs.map(r=>`<a href="#" style="color:var(--gold)" onclick="openRecipe(${r.id});return false">${esc(r.t)}</a>`).join(', ') : '';
+  return rs.length ? `<div class="chips" style="margin-top:8px">${rs.map(r=>`<button class="chip" onclick="openRecipe(${r.id})">📖 ${esc(r.t)}</button>`).join('')}</div>` : '';
 }
 function addFridge(){ const n = $('#fName').value.trim(); if (!n) return; S.fridge.push({id:uid(), name:n, qty:'', exp:$('#fExp').value || guessExp(n), by:S.me, added:todayISO()}); save(); render(); }
 function useFridge(id){ S.fridge = S.fridge.filter(f=>f.id!==id); save(); render(); }
@@ -531,7 +535,7 @@ VIEWS.logros = function(){
   h += `<div class="card"><h3>📅 Últimos 14 días</h3>${['a','b'].map(k=>`<div class="row small" style="margin:6px 0"><span style="width:60px">${esc(P(k).name)}</span>
     <div class="grow" style="display:grid;grid-template-columns:repeat(14,1fr);gap:3px">${Array.from({length:14},(_,i)=>{const d=addDays(todayISO(),i-13);const p=dayScore(k,d).pct;
     return `<i title="${d}: ${p}%" style="aspect-ratio:1;border-radius:4px;background:${p>=70?`var(--${P(k).diet})`:p>0?'#5a4a35':'var(--bg2)'};opacity:${p>=70?1:p>0?.8:1}"></i>`}).join('')}</div></div>`).join('')}</div>`;
-  h += `<div class="card"><h3>⚖️ Peso</h3><div class="row" style="gap:6px"><input type="number" step="0.1" id="kg" placeholder="kg de ${esc(P(S.me).name)}"><button class="btn pri" onclick="addWeight()">Guardar</button></div>${weightChart()}</div>`;
+  h += `<div class="card"><h3>⚖️ Peso</h3><div class="row" style="gap:6px"><input type="number" step="0.1" id="kg" placeholder="kg de ${esc(P(S.me).name)}"><button class="btn pri" style="flex:none;white-space:nowrap" onclick="addWeight()">Guardar</button></div>${weightChart()}</div>`;
   const s = stats(S.me);
   h += `<div class="card"><h3>🏅 Logros de ${esc(P(S.me).name)} <span class="pill" style="margin-left:auto">${ACH.filter(a=>a.f(s)).length}/${ACH.length}</span></h3><div class="ach">${ACH.map(a=>`<div class="badge ${a.f(s)?'got':''}"><b>${a.i}</b>${a.t}<small>${a.d}</small></div>`).join('')}</div></div>`;
   $('#view').innerHTML = h;
@@ -550,7 +554,7 @@ function weightChart(){
 /* ===== MÁS ===== */
 let moreTab = 'chat', rq = '', rveg = false;
 VIEWS.mas = function(){
-  let h = `<div class="seg">${[['chat','💬 Consultas'],['recetas','📖 Recetas'],['guia','📚 Guía'],['recor','⏰ Recordatorios'],['perfil','👤 Perfiles'],['datos','💾 Datos']].map(([id,t])=>`<button class="${moreTab===id?'on':''}" onclick="moreTab='${id}';render()">${t}</button>`).join('')}</div>`;
+  let h = `<div class="seg grid3">${[['chat','💬 Consultas'],['recetas','📖 Recetas'],['guia','📚 Guía'],['recor','⏰ Avisos'],['perfil','👤 Perfiles'],['datos','💾 Datos']].map(([id,t])=>`<button class="${moreTab===id?'on':''}" onclick="moreTab='${id}';render()">${t}</button>`).join('')}</div>`;
   h += ({chat:() => window.moreChat ? moreChat() : '', recetas:moreRecetas, guia:moreGuia, recor:moreRecor, perfil:morePerfil, datos:moreDatos})[moreTab]();
   $('#view').innerHTML = h;
   if (moreTab==='recetas' && rq){ const i = $('#rq'); i.focus(); i.setSelectionRange(rq.length, rq.length); }
@@ -558,7 +562,7 @@ VIEWS.mas = function(){
 function moreRecetas(){
   const q = norm(rq); const list = RECIPES.filter(r => (!rveg || r.veg) && (!q || norm(r.t+' '+r.b).includes(q)));
   return `<div class="card"><input type="text" id="rq" placeholder="Buscar receta o ingrediente…" value="${esc(rq)}" oninput="rq=this.value;render()">
-    <label class="row small" style="margin-top:8px"><input type="checkbox" ${rveg?'checked':''} onchange="rveg=this.checked;render()"> Solo aptas vegetariana</label></div>
+    <div class="row small" style="margin-top:8px;gap:10px"><button class="sw ${rveg?'on':''}" role="switch" aria-checked="${rveg}" aria-label="Solo aptas vegetariana" onclick="rveg=!rveg;render()"><i></i></button> Solo aptas vegetariana</div></div>
     <div class="card"><div class="list">${list.map(r=>`<div class="it" onclick="openRecipe(${r.id})"><div class="grow"><b>${esc(r.t)}</b><div class="small muted">${r.cur?.x ? 'Todas las etapas' : 'Etapa '+r.s.join(', ')}</div></div><span class="pill ${r.veg?'veg':'carn'}">${r.veg?'🥑':'🥩'}</span></div>`).join('')||'<div class="muted">Nada encontrado.</div>'}</div></div>
     <details class="card"><summary>🐣 Recetario de Pascuas (${D.pascuas.length} páginas)</summary>${D.pascuas.map(p=>`<pre class="small muted" style="white-space:pre-wrap;border-top:1px solid var(--line);padding-top:8px">${esc(p)}</pre>`).join('')}</details>`;
 }
@@ -586,13 +590,13 @@ function moreGuia(){
     <div class="small muted" style="padding:6px 4px">Contenido de los PDFs de la Lic. Agustina Salazar. La app no reemplaza la consulta: ante síntomas raros, consultá con la nutricionista o el médico.</div>`;
 }
 function moreRecor(){
-  const perm = 'Notification' in window ? Notification.permission : 'no';
-  return `<div class="card"><h3>⏰ Recordatorios</h3>
-    <div class="small muted">Con la app abierta (o instalada en la pantalla de inicio) te avisa a esa hora. Para que suenen siempre, aunque esté cerrada, exportalos al calendario del celu.</div>
-    <div class="row" style="gap:6px;margin-top:10px">${perm!=='granted'?`<button class="btn" onclick="askNotif()">🔔 Activar avisos</button>`:'<span class="pill veg">🔔 Avisos activos</span>'}<button class="btn pri" onclick="exportICS()">📅 Exportar al calendario</button></div></div>
-    <div class="card"><div class="list">${S.rem.map(r=>`<div class="it"><input type="checkbox" ${r.on?'checked':''} onchange="remSet('${r.id}','on',this.checked)" style="width:22px;height:22px">
-      <input type="text" value="${esc(r.t)}" onchange="remSet('${r.id}','t',this.value)"><input type="time" value="${r.h}" style="width:110px" onchange="remSet('${r.id}','h',this.value)"><button class="x" onclick="remDel('${r.id}')">×</button></div>`).join('')}</div>
-    <button class="btn sm" style="margin-top:8px" onclick="S.rem.push({id:uid(),t:'Nuevo',h:'09:00',on:true});save();render()">+ Agregar</button></div>`;
+  return `<div class="card"><h3>⏰ Recordatorios</h3><div class="list">${S.rem.map(r=>`<div class="it rem">
+      <button class="sw ${r.on?'on':''}" role="switch" aria-checked="${!!r.on}" aria-label="${esc(r.t)} ${r.on?'activo':'apagado'}" onclick="remSet('${r.id}','on',${!r.on});render()"><i></i></button>
+      <div class="grow rem-f"><input type="text" value="${esc(r.t)}" aria-label="Qué recordar" onchange="remSet('${r.id}','t',this.value)">
+      <input type="time" value="${r.h}" aria-label="Hora" onchange="remSet('${r.id}','h',this.value)"></div>
+      <button class="x" aria-label="Borrar ${esc(r.t)}" onclick="remDel('${r.id}')">×</button></div>`).join('') || '<div class="muted small">No hay recordatorios. Agregá el primero.</div>'}</div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" onclick="S.rem.push({id:uid(),t:'Nuevo recordatorio',h:'09:00',on:true});save();render()">+ Agregar</button>
+      <button class="btn sm ghost" onclick="exportICS()">📅 Pasarlos al calendario</button></div></div>`;
 }
 function remSet(id, f, v){ const r = S.rem.find(x=>x.id===id); r[f] = v; save(); }
 function remDel(id){ S.rem = S.rem.filter(x=>x.id!==id); save(); render(); }
@@ -616,7 +620,7 @@ function morePerfil(){
 function moreDatos(){
   return `<div class="card"><h3>💾 Respaldo y sincronización</h3><div class="small muted">Por ahora los datos viven en este celular. Para pasarlos al otro: Exportar acá e Importar allá (o usen el mismo celu con los dos perfiles).</div>
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" onclick="exportData()">⬇️ Exportar</button><label class="btn">⬆️ Importar<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="copyData()">📋 Copiar código</button><button class="btn" onclick="pasteData()">📥 Pegar código</button></div></div>
-    <div class="card"><button class="btn" style="color:var(--bad)" onclick="if(confirm('¿Borrar los datos de este celular? Lo sincronizado vuelve a bajar.')){['ketoduo','ketoduo_sync','ketoduo_dev'].forEach(k=>localStorage.removeItem(k));location.reload()}">Borrar todos los datos</button></div>
+    <div class="card"><button class="btn" style="color:var(--bad-ink)" onclick="if(confirm('¿Borrar los datos de este celular? Lo sincronizado vuelve a bajar.')){['ketoduo','ketoduo_sync','ketoduo_dev'].forEach(k=>localStorage.removeItem(k));location.reload()}">Borrar todos los datos</button></div>
     <div class="small muted" style="padding:6px">KetoDuo v1 · datos de ${D.recipes.length} recetas y 6 etapas</div>`;
 }
 function exportData(){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})); a.download = `ketoduo-${todayISO()}.json`; a.click(); }

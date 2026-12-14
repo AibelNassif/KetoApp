@@ -71,7 +71,7 @@ async def main():
         s = await pb.evaluate("dayScore('b', todayISO())")
         check(s['mealsDone'] == 2, f'anotar otra cosa cuenta la comida ({s["mealsDone"]})')
         # editar comida con la hoja (no prompt)
-        await pb.click('[aria-label^="Editar"] >> nth=1'); await pb.wait_for_timeout(150)
+        await pb.click('[aria-label^="Cambiar"] >> nth=1'); await pb.wait_for_timeout(150)
         check(await pb.is_visible('#askV'), 'editar comida abre la hoja con campo grande')
         await pb.click('text=Cancelar')
         # agua y hábitos
