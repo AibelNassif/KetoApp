@@ -1,5 +1,5 @@
 /* ===== KetoDuo v2 =====
-   Onboarding por secciones, tema claro, gemas, misiones (diarias, especiales y mensual de equipo),
+   Onboarding por secciones, tema claro, monedas, misiones (diarias, especiales y mensual de equipo),
    comodín de racha, saciedad por comida, compras desde el menú, meal prep, calendario y función misteriosa. */
 (function(){
 if (!window.KETO_DATA) return;
@@ -10,7 +10,12 @@ S.claimed ??= {}; S.onb ??= {}; S.pantry ??= {}; S.shopMode ??= 'menu'; S.gifts 
 const paintTheme = () => { document.documentElement.dataset.theme = S.theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.theme === 'dark' ? '#14110f' : '#f4f7fb'); };
 paintTheme();
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const GEM = '💎';
+const GEM = '🪙';
+/* ---- monedas: lo único que se gana y se gasta ----
+   Todo lo que anotás suma puntos (dayScore); cada PTS puntos es una moneda. S.gems guarda el resto del monedero:
+   lo que dan las misiones y las cosechas, menos lo que se gastó en la tienda y la granja.
+   PTS, earned() y coins() están en index.html, al lado de stats(). */
+
 
 /* ---- racha con comodín ---- */
 const ok = (k,d) => dayScore(k,d).pct >= 70 || !!S.frozen[k]?.[d];
@@ -21,10 +26,7 @@ stats = function(k){
   while (ok(k,d)){ streak++; d = addDays(d,-1); }
   const dates = allDates(k); let best = 0, run = 0;
   if (dates.length){ let c = dates[0]; while (c <= todayISO()){ if (ok(k,c)){ run++; best = Math.max(best,run); } else run = 0; c = addDays(c,1); } }
-  const gifts = Object.entries(S.gifts).filter(([key]) => key.startsWith(k+'|')).reduce((a,[,n]) => a+n, 0);
-  s.xp += gifts*30; s.streak = streak; s.best = Math.max(best, s.best);
-  s.lvl = Math.floor(Math.sqrt(s.xp/60))+1; const lo=(s.lvl-1)**2*60, hi=s.lvl**2*60;
-  s.lvlPct = Math.round((s.xp-lo)/(hi-lo)*100); s.toNext = hi-s.xp;
+  s.streak = streak; s.best = Math.max(best, s.best); s.earned = Math.floor(s.xp / PTS);
   return s;
 };
 function autoFreeze(k){ // si ayer no cumplió y tiene comodín, lo usa solo (como Duolingo)
@@ -57,8 +59,6 @@ const SPECIAL = [
   {id:'equipo3', t:'3 días en equipo esta semana', goal:3, v:k=>{let n=0;for(let i=0;i<7;i++){const d=addDays(weekStart(todayISO()),i); if(dayScore('a',d).full&&dayScore('b',d).full)n++;}return n;}},
 ];
 const ckey = (k,scope,id) => `${k}|${scope}|${id}`;
-function claim(k, scope, id, gems){ const key = ckey(k,scope,id); if (S.claimed[key]) return;
-  S.claimed[key] = todayISO(); S.gems[k] = (S.gems[k]||0) + gems; save(); toast(`🎁 +${gems} ${GEM}`); confetti(); render(); }
 function monthCount(mo){ return Object.values(S.claimed).filter(d => d.slice(0,7)===mo).length; }
 const MONTH_GOAL = 60;
 
@@ -72,35 +72,60 @@ VIEWS.misiones = function(){
     <div class="deco" style="left:14px">${deco[0]}</div><div class="deco" style="right:14px">${deco[1]}</div>
     <div class="pals">${esc(P('a').emoji)}${esc(P('b').emoji)}</div></div>
     <div class="goal"><b>Entre los dos, completen ${MONTH_GOAL} misiones</b><div class="mbar"><i style="width:${Math.min(done/MONTH_GOAL*100,100)}%;${done?'min-width:26px':''}"></i><span>${done} / ${MONTH_GOAL}</span></div>
-    ${done>=MONTH_GOAL?`<button class="btn pri" style="margin-top:10px" onclick="claimMonth()">🏆 Reclamar premio del mes</button>`:''}</div></div>`;
+    <div class="small muted" style="margin-top:6px">Premio: +50 🪙 para cada uno.</div></div></div>`;
   h += `<div class="card"><div class="row"><b class="grow">MISIONES DIARIAS · ${esc(P(k).name)}</b><span class="muted small">⏱ ${hrs} h</span></div>`;
   dailyFor(k,t).forEach(m => { const v = Math.min(m.v(k,t), m.goal), key = ckey(k,t,m.id), got = S.claimed[key];
-    h += misRow(m.t, v, m.goal, got, `claim('${k}','${t}','${m.id}',5)`, 5, m.id==='chia' && window.recipeById?.(100) ? `<button class="linkbtn" onclick="openRecipe(100)">Ver cómo se hace</button>` : ''); });
+    h += misRow(m.t, v, m.goal, got, 5, m.id==='chia' && window.recipeById?.(100) ? `<button class="linkbtn" onclick="openRecipe(100)">Ver cómo se hace</button>` : ''); });
   h += `</div><div class="card"><b>MISIONES ESPECIALES</b><div class="small muted">Se renuevan cada lunes</div>`;
   const wk = weekStart(t);
   SPECIAL.forEach(m => { const v = Math.min(m.v(k), m.goal), got = S.claimed[ckey(k,'w'+wk,m.id)];
-    h += misRow(m.t, v, m.goal, got, `claim('${k}','w${wk}','${m.id}',15)`, 15); });
+    h += misRow(m.t, v, m.goal, got, 15); });
   h += `</div>` + storeCard(k);
   $('#view').innerHTML = h;
 };
-function misRow(t, v, goal, got, fn, gems, extra=''){
-  const ready = v>=goal && !got;
+function misRow(t, v, goal, got, coins, extra=''){
   return `<div class="mis"><div class="grow"><b>${esc(t)}</b>${extra}<div class="mbar"><i style="width:${Math.min(v/goal*100,100)}%;${v?'min-width:20px':''}"></i><span>${v} / ${goal}</span></div></div>
-    <button class="chest ${got?'done':ready?'ready':''}" ${ready?`onclick="${fn}"`:'disabled'} title="${gems} gemas">${got?'✅':'🎁'}</button></div>`;
+    <span class="mreward ${got?'done':''}" aria-label="${got?'Cumplida':'Premio'}: ${coins} monedas">${got?'✅':''} +${coins} 🪙</span></div>`;
 }
-window.claim = claim;
-window.claimMonth = function(){ const mo = todayISO().slice(0,7); ['a','b'].forEach(k => { const key = ckey(k,'m'+mo,'mes'); if (!S.claimed[key]){ S.claimed[key] = todayISO(); S.gems[k] += 50; } }); save(); toast('🏆 +50 💎 para cada uno'); confetti(); render(); };
 
-/* ---- tienda de gemas ---- */
+/* ---- misiones cumplidas: se cobran solas y avisan con un cartel ----
+   Solo en el celu de cada uno (ketoduo_dev), para que los dos teléfonos no cobren la misma misión. */
+const owner = () => localStorage.getItem('ketoduo_dev') || S.me;
+const mq = []; let mShowing = false, mBusy = false;
+function autoMissions(){
+  const k = owner(); if (mBusy || !S.onb?.[k] || document.getElementById('ob')) return;
+  const t = todayISO(), wk = 'w' + weekStart(t), mo = t.slice(0,7), got = [];
+  dailyFor(k,t).forEach(m => { if (m.v(k,t) >= m.goal && !S.claimed[ckey(k,t,m.id)]) got.push([t, m.id, m.t, 5]); });
+  SPECIAL.forEach(m => { if (m.v(k) >= m.goal && !S.claimed[ckey(k,wk,m.id)]) got.push([wk, m.id, m.t, 15]); });
+  if (monthCount(mo) + got.length >= MONTH_GOAL && !S.claimed[ckey(k,'m'+mo,'mes')]) got.push(['m'+mo, 'mes', `Misión de ${MONTHS[+mo.slice(5)-1]}: ${MONTH_GOAL} misiones entre los dos`, 50]);
+  if (!got.length) return;
+  got.forEach(([sc, id, title, n]) => { S.claimed[ckey(k,sc,id)] = t; S.gems[k] = (S.gems[k]||0) + n; mq.push({title, n}); });
+  mBusy = true; save(); render(); mBusy = false; showMission();
+}
+function showMission(){
+  if (mShowing || !mq.length) return; mShowing = true;
+  const m = mq.shift(), el = document.createElement('div');
+  el.className = 'mdone'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'mdoneT');
+  el.innerHTML = `<div class="mdone-card"><div class="mdone-ico">🎯</div><div class="mdone-k">¡Misión cumplida!</div><h2 id="mdoneT">${esc(m.title)}</h2>
+    <div class="mdone-coins">+${m.n} 🪙</div><div class="small muted">Ya están en tu monedero: tenés ${coins(owner())} monedas.${mq.length ? ` Cumpliste ${mq.length} más.` : ''}</div>
+    <button class="btn pri" style="width:100%;margin-top:16px">${mq.length ? 'Seguir' : '¡Genial!'}</button></div>`;
+  const close = () => { el.remove(); mShowing = false; showMission(); };
+  el.querySelector('button').onclick = close; el.onclick = e => { if (e.target === el) close(); };
+  document.body.append(el); el.querySelector('button').focus(); confetti();
+}
+const _renderM = render;
+render = function(){ earnedMemo = {}; _renderM.apply(this, arguments); if (!mBusy) setTimeout(autoMissions, 250); };
+
+/* ---- tienda (monedas) ---- */
 function storeCard(k){
   const o = other(k);
-  return `<div class="card store"><h3>${GEM} Tienda <span class="pill" style="margin-left:auto">${S.gems[k]||0} ${GEM}</span></h3><div class="list">
-    <div class="it"><div class="grow"><b>🧊 Comodín de racha</b><div class="small muted">Si un día no llegás, se usa solo y la racha sigue. Tenés ${S.freeze[k]||0}/2.</div></div><button class="btn sm pri" ${S.gems[k]>=30&&S.freeze[k]<2?'':'disabled'} onclick="buyFreeze('${k}')">30 ${GEM}</button></div>
-    <div class="it"><div class="grow"><b>🎁 Regalo para ${esc(P(o).name)}</b><div class="small muted">Le suma +30 XP hoy. Ideal para empatar el duelo… o no.</div></div><button class="btn sm pri" ${S.gems[k]>=20?'':'disabled'} onclick="gift('${k}')">20 ${GEM}</button></div>
+  return `<div class="card store"><h3>${GEM} Tienda <span class="pill" style="margin-left:auto">${coins(k)} ${GEM}</span></h3><div class="list">
+    <div class="it"><div class="grow"><b>🧊 Comodín de racha</b><div class="small muted">Si un día no llegás, se usa solo y la racha sigue. Tenés ${S.freeze[k]||0}/2.</div></div><button class="btn sm pri" ${coins(k)>=30&&S.freeze[k]<2?'':'disabled'} onclick="buyFreeze('${k}')">30 ${GEM}</button></div>
+    <div class="it"><div class="grow"><b>🎁 Regalo para ${esc(P(o).name)}</b><div class="small muted">Le pasás 20 monedas para su granja. Ideal para empatar el duelo… o no.</div></div><button class="btn sm pri" ${coins(k)>=20?'':'disabled'} onclick="gift('${k}')">20 ${GEM}</button></div>
   </div></div>`;
 }
-window.buyFreeze = k => { if (S.gems[k]<30) return; S.gems[k]-=30; S.freeze[k]=(S.freeze[k]||0)+1; save(); toast('🧊 Comodín equipado'); render(); };
-window.gift = k => { if (S.gems[k]<20) return; S.gems[k]-=20; const key = other(k)+'|'+todayISO(); S.gifts[key]=(S.gifts[key]||0)+1; save(); toast(`🎁 Regalo enviado a ${P(other(k)).name}`); confetti(); render(); };
+window.buyFreeze = k => { if (coins(k)<30) return; S.gems[k]-=30; S.freeze[k]=(S.freeze[k]||0)+1; save(); toast('🧊 Comodín equipado'); render(); };
+window.gift = k => { if (coins(k)<20) return; S.gems[k]=(S.gems[k]||0)-20; S.gems[other(k)]=(S.gems[other(k)]||0)+20; save(); toast(`🎁 Le pasaste 20 monedas a ${P(other(k)).name}`); confetti(); render(); };
 
 /* ---- recetas: coincidencia más estricta (evita que "Ensalada 1000" matchee cualquier ensalada) ---- */
 findRecipes = function(text, stage){
@@ -121,12 +146,12 @@ findRecipes = function(text, stage){
 TABS.splice(0, TABS.length, ['hoy','🔥','Hoy'],['plan','📅','Plan'],['misiones','🎯','Misiones'],['compras','🛒','Compras'],['logros','🏅','Logros'],['mas','☰','Más']);
 if (S.tab === 'heladera'){ S.tab = 'compras'; S.shopMode = 'heladera'; }
 
-/* ---- HOY: barra de gemas/racha, saciedad, misterio, tip personal ---- */
+/* ---- HOY: barra de monedas/racha, saciedad, misterio, tip personal ---- */
 const _hoy = VIEWS.hoy;
 VIEWS.hoy = function(){
   _hoy();
   const k = S.me, st = stats(k), v = $('#view');
-  v.insertAdjacentHTML('afterbegin', `<div class="statbar"><span class="gem">${GEM} ${S.gems[k]||0}</span>
+  v.insertAdjacentHTML('afterbegin', `<div class="statbar"><span class="gem">${GEM} ${coins(k)}</span>
     <span class="freeze">${S.freeze[k]?'🧊×'+S.freeze[k]:''}</span>
     <button class="btn sm ghost" onclick="go('misiones')">🎯 Misiones</button>
     <span class="fire ${st.streak?'on':''}">🔥 ${st.streak}</span></div>`);
@@ -243,7 +268,7 @@ function drawOnb(){
   else if (s.type==='ready'){ const pr = predict(k);
     body = `<div class="hero-ill">${esc(p.emoji)}</div><h1 style="text-align:center">¡Listo, ${esc(p.name)}!</h1><p class="lead" style="text-align:center">Etapa ${p.stage} · ${p.diet==='veg'?'vegetariana':'carnívora'} · día ${Math.min(Math.max(dayOf(k),1),14)} de 14</p>
       ${pr?`<div class="note"><b>🔮 ${pr.kg} kg para el ${pr.date}</b><span class="small muted">${pr.how}</span></div>`:''}
-      <div class="note"><b>🎯 Tus misiones te esperan</b><span class="small muted">Cada día hay 3 misiones con cofre de gemas. Con gemas comprás comodines de racha y regalos para tu dupla.</span></div>`; }
+      <div class="note"><b>🎯 Tus misiones te esperan</b><span class="small muted">Cada día hay 3 misiones. Cuando las cumplís te dan monedas solas, y con las monedas comprás cosas para la granja.</span></div>`; }
   el.innerHTML = `<div class="in"><div><span class="tag">${SECS[secIdx]}</span></div><div class="prog">${prog}</div>
     ${s.q?`<h1>${esc(s.q)}</h1>`:''}${body}
     <div class="foot">${ob.i>0?`<button class="back" onclick="obNav(-1)">←</button>`:''}

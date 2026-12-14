@@ -322,7 +322,7 @@ function drawAteResults(){ const el = $('#ateRes'); if (el) el.innerHTML = ateRe
 function ateQty(d){ atePick.n = Math.max(0.5, atePick.n + d); drawAte(); }
 function ateAdd(){ const x = FOODS[atePick.id], items = ateList(), first = !items.length;
   items.push(foodItem(x, atePick.n * x.g)); L(S.me, viewDate).meals[ateMl] = false; save();
-  if (first) toast('+10 XP · anotado'); atePick = null; ateQ = ''; drawAte(); }
+  if (first) toast(`+${Math.round(10/PTS)} 🪙 · anotado`); atePick = null; ateQ = ''; drawAte(); }
 function ateDel(ix){ ateList().splice(ix, 1); save(); drawAte(); }
 function ateFree(){ const ml = ateMl;
   askSheet({title:'¿Qué comiste?', note:'Escribilo como quieras. Si sabés los gramos, ponelos al final (ej.: “tarta de verdura 200”). No va a sumar calorías ni carbos.', type:'text', ok:'Agregar',

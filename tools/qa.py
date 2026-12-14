@@ -14,6 +14,8 @@ def check(cond, msg):
 async def phone(b, name, w=375, dark=False):
     c = await b.new_context(viewport={'width': w, 'height': 800}, device_scale_factor=2, color_scheme='dark' if dark else 'light')
     await c.add_cookies([{'name': 'kd', 'value': TOK, 'domain': 'localhost', 'path': '/'}])
+    # el cartel de misión cumplida tapa la pantalla: en la prueba se cierra solo (y se cuenta)
+    await c.add_init_script("setInterval(() => { const b = document.querySelector('.mdone button'); if (b){ window.__mdone = (window.__mdone||0) + 1; b.click(); } }, 100);")
     p = await c.new_page(); p.errs = []
     p.on('pageerror', lambda e: p.errs.append(f'{name}: {e}'))
     p.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and p.errs.append(f'{name} consola: {m.text}'))

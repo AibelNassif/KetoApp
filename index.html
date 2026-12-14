@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>KetoDuo</title>
-<meta name="claude:search" content="App web para seguir una dieta keto en pareja, con un perfil carnívoro y uno vegetariano. Se tildan comidas, agua y hábitos, se completan misiones que dan gemas y con ellas se mejora una granja pixel art de caballos que crecen. Estilo app móvil clara, con duelo semanal, compras, heladera y recetas.">
+<meta name="claude:search" content="App web para seguir una dieta keto en pareja, con un perfil carnívoro y uno vegetariano. Se tildan comidas, agua y hábitos, se completan misiones que dan monedas y con ellas se mejora una granja pixel art de caballos que crecen. Estilo app móvil clara, con duelo semanal, compras, heladera y recetas.">
 <link rel="stylesheet" href="v2.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -255,6 +255,10 @@ function stats(k){
   const lvl = Math.floor(Math.sqrt(xp/60))+1; const lo = (lvl-1)**2*60, hi = lvl**2*60;
   return {xp, lvl, lvlPct: Math.round((xp-lo)/(hi-lo)*100), toNext: hi-xp, streak, best, fullDays, team, waterDays, chia, lost, weighIns:w.length, stage:P(k).stage};
 }
+// monedas: cada PTS puntos del día es una moneda; S.gems suma premios de misiones y cosechas y resta lo gastado (ver v2.js)
+const PTS = 2; let earnedMemo = {};
+function earned(k){ return earnedMemo[k] ??= Math.floor(stats(k).xp / PTS); }
+function coins(k){ return Math.max(0, earned(k) + (S.gems?.[k] || 0)); }
 const TITLES = ['Novato del ayuno','Aprendiz cetogénico','Quemagrasa','Guardián de la palta','Maestro del bulletproof','Señor de la cetosis','Leyenda keto'];
 const ACH = [
   {id:'d1', i:'🌅', t:'Primer día', d:'Completar un día', f:s=>s.fullDays>=1},
@@ -272,7 +276,7 @@ const ACH = [
   {id:'e2', i:'2️⃣', t:'Etapa 2', d:'Llegar a etapa 2', f:s=>s.stage>=2},
   {id:'e4', i:'4️⃣', t:'Etapa 4', d:'Llegar a etapa 4', f:s=>s.stage>=4},
   {id:'e6', i:'👑', t:'Etapa 6', d:'Llegar a la última etapa', f:s=>s.stage>=6},
-  {id:'l5', i:'⭐', t:'Nivel 5', d:'Alcanzar nivel 5', f:s=>s.lvl>=5},
+  {id:'l5', i:'⭐', t:'500 monedas', d:'Ganar 500 monedas en total', f:s=>s.earned>=500},
 ];
 function checkAch(k){
   const s = stats(k); const seen = S.seenAch[k] || (S.seenAch[k] = {});
@@ -324,7 +328,7 @@ VIEWS.hoy = function(){
       <div class="grow">
         <div class="small muted">${viewDate===todayISO()?'Hoy':fmtDate(viewDate)} · Etapa ${p.stage}</div>
         <div class="big">Día ${dd}<span class="muted" style="font-size:16px"> / 14</span></div>
-        <div class="row small" style="gap:6px;flex-wrap:wrap"><span class="pill gold">🔥 ${st.streak} racha</span><span class="pill">Nv ${st.lvl} · ${st.xp} XP</span></div>
+        <div class="row small" style="gap:6px;flex-wrap:wrap"><span class="pill gold">🔥 ${st.streak} racha</span></div>
       </div>
     </div>
     <div class="row" style="margin-top:12px;gap:6px">
@@ -358,19 +362,19 @@ VIEWS.hoy = function(){
   h += `<div class="card"><h3>💧 Agua <span class="small muted" style="margin-left:auto">${(l.water*0.25).toFixed(2).replace('.',',')} L / 3 L</span></h3>
     <div class="water">${Array.from({length:WATER_GOAL},(_,i)=>`<button class="${i<l.water?'on':''}" onclick="setWater(${i+1})" aria-label="vaso ${i+1}"></button>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Cada vaso = 250 ml. Soda e infusiones sin azúcar también suman.</div></div>`;
-  h += `<div class="card"><h3>✅ Hábitos</h3><div class="habits">${HABITS.map(x=>`<button class="habit ${l.h[x.id]?'on':''}" onclick="toggleH('${x.id}')"><b>${x.ico}</b><span>${x.t}<br><small class="muted">+${x.xp} XP</small></span></button>`).join('')}</div>${window.recipeById?.(100) ? `<button class="linkbtn" style="margin-top:10px" onclick="openRecipe(100)">🌱 Cómo se hace el licuado de chía</button>` : ''}
+  h += `<div class="card"><h3>✅ Hábitos</h3><div class="habits">${HABITS.map(x=>`<button class="habit ${l.h[x.id]?'on':''}" onclick="toggleH('${x.id}')"><b>${x.ico}</b><span>${x.t}<br><small class="muted">+${Math.round(x.xp/PTS)} 🪙</small></span></button>`).join('')}</div>${window.recipeById?.(100) ? `<button class="linkbtn" style="margin-top:10px" onclick="openRecipe(100)">🌱 Cómo se hace el licuado de chía</button>` : ''}
     ${ej?`<details style="margin-top:10px"><summary>🏃 Ejercicio de hoy</summary><div class="small muted">${esc(ej)}</div></details>`:''}</div>`;
   h += fastCard(k);
   h += `<div class="card"><h3>${esc(P(o).emoji)} ${esc(P(o).name)} hoy</h3>
     <div class="row"><div class="grow"><div class="bar"><i style="width:${so.pct}%;background:var(--${P(o).diet})"></i></div></div><b>${so.pct}%</b></div>
-    <div class="small muted" style="margin-top:6px">${sc.full&&so.full?'🤝 ¡Día en equipo! +20 XP para cada uno':'Si los dos completan el día, ganan bonus de equipo.'}</div>
-    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="setMe('${o}')">Ver su día</button><button class="btn sm pri" onclick="cheer('${o}')">💪 Mandar aliento (+5 XP)</button></div></div>`;
+    <div class="small muted" style="margin-top:6px">${sc.full&&so.full?`🤝 ¡Día en equipo! +${Math.round(20/PTS)} 🪙 para cada uno`:'Si los dos completan el día, ganan bonus de equipo.'}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="setMe('${o}')">Ver su día</button><button class="btn sm pri" onclick="cheer('${o}')">💪 Mandar aliento</button></div></div>`;
   $('#view').innerHTML = h;
 };
-function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; if (l.meals[ml] && l.ate?.[ml]) delete l.ate[ml]; save(); if (l.meals[ml]) toast('+15 XP · ¡justo lo del plan!'); afterLog(); }
+function toggleMeal(ml){ const l = L(S.me, viewDate); l.meals[ml] = !l.meals[ml]; if (l.meals[ml] && l.ate?.[ml]) delete l.ate[ml]; save(); if (l.meals[ml]) toast(`+${Math.round(15/PTS)} 🪙 · ¡justo lo del plan!`); afterLog(); }
 function setWater(n){ const l = L(S.me, viewDate); l.water = l.water===n ? n-1 : n; save(); if (l.water===WATER_GOAL) toast('💧 ¡Meta de agua!'); afterLog(); }
 function toggleH(id){ const l = L(S.me, viewDate); l.h[id] = !l.h[id]; save(); afterLog(); }
-function afterLog(){ const sc = dayScore(S.me, viewDate); if (sc.full && !L(S.me, viewDate).celebrated){ L(S.me,viewDate).celebrated = true; save(); toast('🎉 ¡Día completo! +25 XP'); confetti(); } checkAch(S.me); render(); }
+function afterLog(){ const sc = dayScore(S.me, viewDate); if (sc.full && !L(S.me, viewDate).celebrated){ L(S.me,viewDate).celebrated = true; save(); toast(`🎉 ¡Día completo! +${Math.round(25/PTS)} 🪙`); confetti(); } checkAch(S.me); render(); }
 // hoja para escribir texto (reemplaza al prompt del sistema, que en iPhone corta el texto en una línea)
 function askSheet({title, note = '', value = '', type = 'textarea', ok = 'Guardar', extra = '', onOk}){
   const field = type === 'textarea' ? `<textarea id="askV" rows="5" style="resize:vertical">${esc(value)}</textarea>` : `<input id="askV" type="${type}" value="${esc(value)}">`;
@@ -400,14 +404,14 @@ function mascotCard(k, sc){
 }
 function weekXP(k){ let t = 0; for (let i=0;i<7;i++){ const d = addDays(todayISO(), -i); const s = dayScore(k,d); t += s.xp; if (s.full && dayScore(other(k),d).full) t += 20; } return t; }
 function duelCard(){
-  const a = weekXP('a'), b = weekXP('b'), tot = Math.max(a+b,1);
+  const a = Math.round(weekXP('a')/PTS), b = Math.round(weekXP('b')/PTS), tot = Math.max(a+b,1);
   const lead = a===b ? 'Empate 🤝' : (a>b?P('a'):P('b')).emoji+' '+(a>b?P('a'):P('b')).name+' gana la semana 👑';
   return `<div class="card"><h3>⚔️ Duelo semanal <span class="small muted" style="margin-left:auto">últimos 7 días</span></h3>
     <div class="row small"><b>${esc(P('a').emoji)} ${a}</b><div class="grow" style="display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--bg2)"><i style="width:${a/tot*100}%;background:var(--${P('a').diet})"></i><i style="width:${b/tot*100}%;background:var(--${P('b').diet})"></i></div><b>${b} ${esc(P('b').emoji)}</b></div>
-    <div class="small muted" style="margin-top:6px">${a+b?lead:'Arranca el duelo: cada comida, vaso y hábito suma.'} Los días que completan los dos suman +20 de equipo para cada uno.</div></div>`;
+    <div class="small muted" style="margin-top:6px">${a+b?lead:'Arranca el duelo: cada comida, vaso y hábito suma.'} Son las monedas ganadas en la semana. Los días que completan los dos suman bonus de equipo.</div></div>`;
 }
 function cheer(k){ const l = L(k); l.cheers = (l.cheers||0) + 1; save();
-  toast(l.cheers<=3 ? `💪 Aliento enviado a ${P(k).name} (+5 XP)` : `💪 Aliento enviado (máx. 3 con XP por día)`); render(); }
+  toast(l.cheers<=3 ? `💪 Aliento enviado a ${P(k).name} (+${Math.round(5/PTS)} 🪙)` : `💪 Aliento enviado (suman monedas hasta 3 por día)`); render(); }
 
 /* ayuno */
 function fastCard(k){
@@ -520,9 +524,9 @@ function editExp(id){ const f = S.fridge.find(x=>x.id===id); askSheet({title:'Ve
 VIEWS.logros = function(){
   let h = '';
   ['a','b'].forEach(k => { const s = stats(k); const p = P(k);
-    h += `<div class="card"><div class="row"><div class="ring" style="--p:${s.lvlPct};--c:var(--${p.diet})"><i>${s.lvl}</i></div>
-      <div class="grow"><b>${esc(p.emoji)} ${esc(p.name)}</b><div class="lvl">${TITLES[Math.min(s.lvl-1,TITLES.length-1)]}</div>
-      <div class="small muted">${s.xp} XP · faltan ${s.toNext} para nivel ${s.lvl+1}</div></div></div>
+    h += `<div class="card"><div class="row" style="gap:12px"><div style="font-size:40px;line-height:1">${esc(p.emoji)}</div>
+      <div class="grow"><b>${esc(p.name)}</b><div class="lvl">🪙 ${coins(k)} monedas para gastar</div>
+      <div class="small muted">Ganó ${s.earned} en total, con lo que anota cada día y las misiones.</div></div></div>
       <div class="row small" style="gap:6px;flex-wrap:wrap;margin-top:10px"><span class="pill gold">🔥 Racha ${s.streak}</span><span class="pill">Mejor ${s.best}</span><span class="pill">✅ ${s.fullDays} días completos</span><span class="pill">🤝 ${s.team}</span>${s.lost?`<span class="pill">📉 ${s.lost} kg</span>`:''}</div></div>`; });
   h += `<div class="card"><h3>📅 Últimos 14 días</h3>${['a','b'].map(k=>`<div class="row small" style="margin:6px 0"><span style="width:60px">${esc(P(k).name)}</span>
     <div class="grow" style="display:grid;grid-template-columns:repeat(14,1fr);gap:3px">${Array.from({length:14},(_,i)=>{const d=addDays(todayISO(),i-13);const p=dayScore(k,d).pct;
@@ -533,7 +537,7 @@ VIEWS.logros = function(){
   $('#view').innerHTML = h;
 };
 function addWeight(){ const v = parseFloat($('#kg').value); if (!v) return; const w = S.weights[S.me] ||= [];
-  const t = todayISO(); const ex = w.find(x=>x.d===t); if (ex) ex.kg = v; else w.push({d:t, kg:v}); w.sort((a,b)=>a.d.localeCompare(b.d)); save(); toast('⚖️ +5 XP'); checkAch(S.me); render(); }
+  const t = todayISO(); const ex = w.find(x=>x.d===t); if (ex) ex.kg = v; else w.push({d:t, kg:v}); w.sort((a,b)=>a.d.localeCompare(b.d)); save(); toast(`⚖️ +${Math.round(5/PTS)} 🪙`); checkAch(S.me); render(); }
 function weightChart(){
   const series = ['a','b'].map(k => ({k, w:S.weights[k]||[]})).filter(s=>s.w.length);
   if (!series.length) return `<div class="small muted" style="margin-top:8px">Pesate una vez por semana, mismo día y hora, en ayunas.</div>`;
@@ -573,7 +577,7 @@ const RESEARCH = [
   ['🌙 Magnesio: cuál conviene', 'Del PDF de la nutri: óxido y carbonato se absorben poco (el óxido ayuda con el estreñimiento; el carbonato se usa en antiácidos). Citrato: alta biodisponibilidad y ayuda con el estreñimiento. Glicinato: alta biodisponibilidad, relaja los músculos, mejora el sueño y la función de la insulina, y no es laxante. La guía del plan sugiere 400 mg a la noche para la constipación.'],
   ['🥑 Keto vegetariana: lo que hay que cuidar', 'Sin carne ni pescado, conviene mirar con más atención la vitamina B12, el hierro, el zinc, el omega-3 de cadena larga (EPA/DHA) y la proteína. Huevos, quesos, tofu, frutos secos y semillas son la base. Chía y lino aportan omega-3 de origen vegetal (ALA) y el licuado de chía del plan ya los suma. Es buena idea pedirle a la nutri un control de B12 y hierro.'],
   ['🥩 Keto carnívora: lo que hay que cuidar', 'Respetá las porciones (carnes hasta 200–250 g): el exceso de proteína no suma. Cumplí la verdura del plato (fibra y potasio) y las grasas indicadas, ni más ni menos, como dice la guía.'],
-  ['📈 Por qué funciona la gamificación', 'En estudios con apps de nutrición, quienes registran lo que comen casi todos los días bajan más de peso que quienes registran poco. Por eso la app premia la constancia (racha de días ≥70%), no la perfección, y no cuenta calorías. Si un día sale mal, la racha se corta pero el XP queda: mañana se sigue.'],
+  ['📈 Por qué funciona la gamificación', 'En estudios con apps de nutrición, quienes registran lo que comen casi todos los días bajan más de peso que quienes registran poco. Por eso la app premia la constancia (racha de días ≥70%), no la perfección, y no cuenta calorías. Si un día sale mal, la racha se corta pero las monedas quedan: mañana se sigue.'],
 ];
 function moreGuia(){
   return RESEARCH.map(([t,b])=>`<details class="card"><summary>${t}</summary><div class="small" style="margin-top:6px">${esc(b)}</div></details>`).join('') +

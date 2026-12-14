@@ -113,3 +113,16 @@ html[data-theme=dark] .feel button.on{background:#2e2414}
 .mpday>summary::-webkit-details-marker{display:none}
 .mpday>summary::after{content:"▾";color:var(--mute);transition:transform .2s}
 .mpday[open]>summary::after{transform:rotate(180deg)}
+
+/* misiones: premio en monedas (se cobra solo) */
+.mreward{flex:none;align-self:center;font-weight:800;font-size:13px;padding:6px 10px;border-radius:999px;background:var(--bg2);color:var(--mute);font-variant-numeric:tabular-nums}
+.mreward.done{background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--ink)}
+/* cartel de misión cumplida */
+.mdone{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(20,26,38,.45)}
+.mdone-card{width:min(340px,100%);background:var(--card);color:var(--ink);border-radius:24px;padding:26px 22px 20px;text-align:center;box-shadow:0 18px 48px rgba(20,26,38,.28);animation:mdIn .45s cubic-bezier(.16,1,.3,1)}
+.mdone-ico{font-size:52px;line-height:1}
+.mdone-k{margin-top:10px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--gold)}
+.mdone-card h2{margin:6px 0 2px;font-size:22px;line-height:1.25;text-wrap:balance}
+.mdone-coins{margin:12px 0 6px;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+@keyframes mdIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mdone-card{animation:none}}

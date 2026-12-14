@@ -98,7 +98,7 @@ window.vozCancel = () => { review = null; drawAte(); };
 window.vozSave = () => {
   const items = ateList(), first = !items.length, add = review.items.filter(x => x.on).map(({on, base, ...x}) => ({...x, base}));
   items.push(...add); L(S.me, viewDate).meals[ateMl] = false; save(); review = null;
-  if (first && add.length) toast('+10 XP · anotado'); drawAte();
+  if (first && add.length) toast(`+${Math.round(10/PTS)} 🪙 · anotado`); drawAte();
 };
 // editar la cantidad de algo ya anotado
 window.ateEdit = ix => {

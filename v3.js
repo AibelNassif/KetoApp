@@ -1,5 +1,5 @@
 /* ===== KetoDuo · La granja (v4) =====
-   Arranca con un gato y un terreno casi vacío. Animales, plantas y mejoras se compran con gemas.
+   Arranca con un gato y un terreno casi vacío. Animales, plantas y mejoras se compran con monedas.
    Sprites: CraftPix (animales, arbustos, rocas) · "Tiny Forest Farm" de CozyFae · sample "Cozy Farm 16x16".
    Arte propio de KetoDuo: gato, caballo y potrillo. Ver CREDITS.md. */
 (function(){
@@ -23,11 +23,11 @@ const careMemo = {}; const care = born => careMemo[born+todayISO()] ??= careSinc
 function img(src){ const i = new Image(); i.onload = () => { bgDirty = true; paintPreviews(); }; i.src = src; return i; }
 const ok = i => i && i.complete && i.naturalWidth;
 
-/* ---------- gema pixel art (reemplaza el emoji) ---------- */
+/* ---------- moneda pixel art ---------- */
 const GEM = (() => { const c = document.createElement('canvas'); c.width = 9; c.height = 9; const x = c.getContext('2d');
-  ['.ooooooo.','o3322233o','o3221122o','.o32112o.','..o321o..','...o2o...','....o....'].forEach((r,y) => [...r].forEach((ch,i) => { if (ch === '.') return;
-    x.fillStyle = {o:'#1f6f78',3:'#bff7ff',2:'#5fd3e0',1:'#2fa7b8'}[ch]; x.fillRect(i,y+1,1,1); })); return c.toDataURL(); })();
-const gem = n => `<span class="gp"><img src="${GEM}" alt="gemas">${n ?? ''}</span>`;
+  ['..ooooo..','.o33222o.','o3322221o','o3221121o','o3221121o','o3221111o','o2211111o','.o21111o.','..ooooo..'].forEach((r,y) => [...r].forEach((ch,i) => { if (ch === '.') return;
+    x.fillStyle = {o:'#8a5a12',3:'#fff3b0',2:'#f6c945',1:'#d99a1e'}[ch]; x.fillRect(i,y,1,1); })); return c.toDataURL(); })();
+const gem = n => `<span class="gp"><img src="${GEM}" alt="monedas">${n ?? ''}</span>`;
 
 /* ---------- caballo y potrillo ---------- */
 // caballo y potrillo: arte propio de KetoDuo (tools/horsegen.py), hojas de 48x48 con caminar, quieto y comer
@@ -84,8 +84,8 @@ const PLANTS = {
   helecho:   {n:'Helecho', p:10, bush: BUSH('Fern1')},
   arbusto:   {n:'Arbusto', p:8, bush: BUSH('Bush_simple1')},
   arbol:     {n:'Árbol del bosque', p:40, tree:'tree', d:'Grande y frondoso, da sombra.'},
-  manzano:   {n:'Manzano', p:60, tree:'apple', fruit:3, d:'Tocalo una vez por día: +3 gemas.'},
-  zanahoria: {n:'Zanahorias', p:6, carrot:1, d:'Van en la huerta. Maduras se cosechan: +2 gemas.'},
+  manzano:   {n:'Manzano', p:60, tree:'apple', fruit:3, d:'Tocalo una vez por día: +3 monedas.'},
+  zanahoria: {n:'Zanahorias', p:6, carrot:1, d:'Van en la huerta. Maduras se cosechan: +2 monedas.'},
 };
 const BUSH_STAGE = [0,3,7], CARROT_STAGE = [0,1,3,5];
 // lugares para plantas: los 4 primeros (esquinas) admiten arbustos grandes
@@ -226,9 +226,9 @@ function start(){
     for (const p of G.plants){ const def = PLANTS[p.kind], q = plantPos(p); if (!q || !(def.fruit || def.carrot)) continue;
       const hit = def.carrot ? Math.abs(q.x-x) < 9 && y < q.y+2 && y > q.y-24 : Math.abs(q.x-x) < 15 && y < q.y && y > q.y-46; if (!hit) continue;
       if (def.carrot){ if (carrotStage(p) < 3) return toast(`🥕 Todavía no: ${care(p.born)}/${CARROT_STAGE[3]} días de cuidado`);
-        p.born = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + 2; save(); hearts.push({x:q.x, y:q.y-28, t:1.2}); toast('🥕 Cosechaste zanahorias: +2 gemas'); render(); return; }
+        p.born = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + 2; save(); hearts.push({x:q.x, y:q.y-28, t:1.2}); toast('🥕 Cosechaste zanahorias: +2 monedas'); render(); return; }
       if (G.harvest[p.id] === todayISO()) return toast('🍎 Ya cosechaste este manzano hoy');
-      G.harvest[p.id] = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + def.fruit; save(); hearts.push({x:q.x, y:q.y-40, t:1.2}); toast(`🍎 Cosechaste manzanas: +${def.fruit} gemas`); render(); return; }
+      G.harvest[p.id] = todayISO(); S.gems[S.me] = (S.gems[S.me]||0) + def.fruit; save(); hearts.push({x:q.x, y:q.y-40, t:1.2}); toast(`🍎 Cosechaste manzanas: +${def.fruit} monedas`); render(); return; }
     if (isNight()) return toast('🌙 Shhh… están durmiendo');
     const hit = G.animals.map(a => [a, actor(a)]).find(([a,ac]) => Math.abs(ac.x-x) < 12 && y < ac.y+3 && y > ac.y-(stageOf(a).s.own ? 34 : 22));
     if (hit){ const [a,ac] = hit, st = stageOf(a); hearts.push({x:ac.x, y:ac.y-24, t:1.2}); toast(`❤️ ${a.name || 'Sin nombre'} · ${st.s.n}${st.next ? ` · ${st.c}/${st.next.min} días para ${st.next.n.toLowerCase()}` : ''}`); } };
@@ -260,13 +260,13 @@ function paintPreviews(){
 
 /* ---------- mercado ---------- */
 const count = k => G.animals.filter(a => a.kind === k).length;
-function pay(p){ const k = S.me; if ((S.gems[k]||0) < p){ toast(`Te faltan ${p-(S.gems[k]||0)} gemas`); return false; } S.gems[k] -= p; return true; }
+function pay(p){ const k = S.me; if (coins(k) < p){ toast(`Te faltan ${p-coins(k)} monedas`); return false; } S.gems[k] = (S.gems[k]||0) - p; return true; }
 const freeSlots = () => PLANT_SLOTS.length - G.plants.filter(q => !PLANTS[q.kind].carrot).length;
 const freeCarrots = () => CARROT_SLOTS.length - G.plants.filter(q => PLANTS[q.kind].carrot).length;
 function marketView(){
-  const gems = S.gems[S.me]||0, cats = ['Animales','Plantas','Mejoras'];
+  const gems = coins(S.me), cats = ['Animales','Plantas','Mejoras'];
   let h = `<div class="row" style="margin-top:6px"><button class="btn sm" onclick="farmGo('farm')">← Granja</button><h2 class="grow" style="text-align:center;font-size:22px">Mercado</h2>${gem(gems)}</div>
-    <div class="small muted" style="text-align:center;margin:4px 0 8px">Pagás con las gemas de ${esc(P(S.me).name)}. La granja es de los dos.</div>
+    <div class="small muted" style="text-align:center;margin:4px 0 8px">Pagás con las monedas de ${esc(P(S.me).name)}. La granja es de los dos.</div>
     <div class="seg">${cats.map(c => `<button class="${cat===c?'on':''}" onclick="mktSet('${c}')">${c}</button>`).join('')}</div><div class="card"><div class="list">`;
   const row = (pv, name, desc, right) => `<div class="it"><canvas class="pv" ${pv} width="96" height="72" style="width:64px;height:48px;flex:none"></canvas><div class="grow"><b>${name}</b>${desc?`<div class="small muted">${desc}</div>`:''}</div>${right}</div>`;
   const buy = (p, can, fn) => `<button class="btn sm pri" ${gems>=p && can ? '' : 'disabled'} onclick="${fn}">${gem(p)}</button>`;
@@ -278,7 +278,7 @@ function marketView(){
       h += row(`data-t="plant" data-id="${k}"`, p.n, lock ? 'Necesitás la huerta (en Mejoras).' : (p.d || 'Chiquito al plantarlo, grande en una semana.'), lock ? '<span class="pill">🔒</span>' : buy(p.p, free > 0, `buyPlant('${k}')`)); }); }
   if (cat === 'Mejoras') Object.entries(UPS).forEach(([k,u]) => {
     h += row(`data-t="up" data-id="${k}"`, u.n, u.d || '', own(k) ? '<span class="pill veg">✓</span>' : buy(u.p, true, `buyUp('${k}')`)); });
-  return h + `</div></div><div class="small muted" style="padding:0 6px">Las gemas salen de las misiones y de cosechar manzanas y zanahorias.</div>`;
+  return h + `</div></div><div class="small muted" style="padding:0 6px">Las monedas salen de todo lo que anotás cada día (comidas, agua, hábitos), de las misiones y de cosechar manzanas y zanahorias.</div>`;
 }
 window.mktSet = c => { cat = c; render(); };
 window.farmGo = v => { view = v; render(); scrollTo(0,0); };
@@ -289,7 +289,7 @@ window.buyUp = k => { if (own(k) || !pay(UPS[k].p)) return; G.own[k] = true; bgD
 
 /* ---------- adopción con nombre (y color o pelaje) ---------- */
 let adSel = null;
-window.buyAnimal = k => { const a = ANIMALS[k]; if (count(k) >= a.max || (a.need && !own(a.need))) return; if ((S.gems[S.me]||0) < a.p) return toast(`Te faltan ${a.p-(S.gems[S.me]||0)} gemas`); adoptSheet(k, false); };
+window.buyAnimal = k => { const a = ANIMALS[k]; if (count(k) >= a.max || (a.need && !own(a.need))) return; if (coins(S.me) < a.p) return toast(`Te faltan ${a.p-coins(S.me)} monedas`); adoptSheet(k, false); };
 function adoptSheet(k, first){
   const a = ANIMALS[k], colors = k === 'gato' ? CAT_COLORS : k === 'caballo' ? HCOATS : null; adSel = colors ? Object.keys(colors)[0] : null;
   const pv = key => `data-t="animal" data-id="${k}" ${k==='gato' ? `data-color="${key}"` : `data-coat="${key}"`}`;
@@ -299,7 +299,7 @@ function adoptSheet(k, first){
       : `<div style="text-align:center;margin:8px 0"><canvas class="pv" data-t="animal" data-id="${k}" width="96" height="72" style="width:160px;height:120px"></canvas></div>`}
     <label class="small muted" for="adName">¿Cómo se va a llamar?</label><input type="text" id="adName" maxlength="14" placeholder="${first ? 'Michi' : 'Ponele un nombre'}" style="margin-top:4px">
     <div class="row" style="gap:8px;margin-top:12px">${first ? '' : '<button class="btn grow" onclick="closeSheet()">Cancelar</button>'}
-    <button class="btn pri grow" onclick="adGo('${k}',${first})">${first ? 'Listo' : `Adoptar · ${a.p} gemas`}</button></div>`;
+    <button class="btn pri grow" onclick="adGo('${k}',${first})">${first ? 'Listo' : `Adoptar · ${a.p} monedas`}</button></div>`;
   $('#sheet').classList.add('show'); paintPreviews();
 }
 window.adPick = key => { adSel = key; document.querySelectorAll('.ad').forEach(b => b.classList.toggle('on', b.dataset.k === key)); };
@@ -318,7 +318,7 @@ window.rnGo = id => { const v = $('#rnName').value.trim(); if (v){ G.animals.fin
 VIEWS.granja = function(){
   if (view === 'market'){ $('#view').innerHTML = marketView(); paintPreviews(); return; }
   const night = isNight(), lv = levels(), c0 = G.animals[0];
-  let h = `<div class="row" style="margin-top:6px"><h2 class="grow" style="font-size:24px">La granja</h2>${gem(S.gems[S.me]||0)}</div>
+  let h = `<div class="row" style="margin-top:6px"><h2 class="grow" style="font-size:24px">La granja</h2>${gem(coins(S.me))}</div>
     <div class="card" style="padding:8px"><canvas id="farmCv" width="${W}" height="${H}" style="width:100%;display:block;border-radius:12px;image-rendering:pixelated;touch-action:manipulation"></canvas>
     <div class="small" style="margin:8px 4px 0">${night ? 'Shhh… todos duermen 💤' : G.animals.length === 1 ? `${esc(c0.name || 'Tu gato')} pasea por la granja. Tocalo.` : `${G.animals.length} animales andan por la granja. Tocalos.`}</div>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri grow" onclick="farmGo('market')">Mercado</button><button class="btn" onclick="toggleNight()">${night ? 'Ver de día' : 'Ver de noche'}</button></div></div>
